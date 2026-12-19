@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V6.7</title>
+<title>새총 키우기 · V6.8</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -734,7 +734,7 @@ function skillButtons(){
   if(s<2&&armed[s]){oval(x,y,20,20,null,'#fff797',2.5);txt('준비',x-28,y,9.5,'#fff797','center',900,OL,3)}
  })
 }
-const TT=104,tall=()=>view==='equip'||view==='skill',tallOpen=()=>opened&&!charOpen&&tall();
+const TT=104,tall=()=>view==='equip'||view==='skill'||view==='shop',tallOpen=()=>opened&&!charOpen&&tall();
 const panelTopV=()=>tall()?TT-EX:view==='stat'?548-STATUP:548,panelTop=()=>!opened?800:panelTopV();
 // 하단 목록: 화면 전체 너비, 큰 글씨, 드래그·휠로 스크롤
 const pScroll={stat:0,skill:0,dungeon:0,equip:0},ROW={stat:41,skill:33,equip:38};
@@ -829,6 +829,7 @@ function panel(){
  box(-OX,bt,W,NAVTOP+2-bt,0,grad(bt,NAVTOP,'#4a2e1c','#3a2416','#2e1c10'));line([-OX,bt+1,W-OX,bt+1],OL,2.4);line([-OX,bt+3.2,W-OX,bt+3.2],'#a0744a',1.6)
  if(view==='equip')equipHead(L,Rr,t)
  if(view==='skill')skillTree(L,Rr,t)
+ if(view==='shop')shopPanel(L,Rr,t)
  pScroll[view]=clamp(pScroll[view]||0,0,panelMax());let sc=pScroll[view];
  c.save();c.beginPath();c.rect(L-4,y0-4,Rr-L+8,NAVTOP-3-y0);c.clip();c.translate(0,-sc)
  if(view==='equip')equipGrid(L,Rr,y0)
@@ -902,7 +903,7 @@ const navW=()=>(W-8)/5;
 function nav(){
  box(-OX,NAVTOP,W,800-NAVTOP,0,grad(NAVTOP,800,'#3a2416','#22140c'));line([-OX,NAVTOP+1,W-OX,NAVTOP+1],OL,2)
  ;['능력치','장비','스킬','던전','상점'].forEach((t,i)=>{
-  let w=navW(),x=-OX+4+i*w,v=['stat','equip','skill','dungeon'][i],on=!charOpen&&opened&&v===view;
+  let w=navW(),x=-OX+4+i*w,v=['stat','equip','skill','dungeon','shop'][i],on=!charOpen&&opened&&v===view;
   if(on){c.save();c.shadowColor='#ff9a2a';c.shadowBlur=12}box(x+2,NAVTOP+4,w-4,40,8,grad(NAVTOP+4,NAVTOP+44,...(on?['#6e4a2e','#4a2e1c']:['#5a3c26','#3a2416'])),on?'#ffd27a':OL,on?2.4:1.5);if(on)c.restore();box(x+4,NAVTOP+6,w-8,8,5,on?'#ffd27a30':'#ffffff10')
   txt(t,x+w/2,NAVTOP+24.5,15,on?'#ffe08a':'#f0dcc0','center',900,OL,3)
   if(i===4&&p.tickets){oval(x+w-9,NAVTOP+6,7.5,7.5,'#e8402a','#fff',1);txt(p.tickets,x+w-9,NAVTOP+6.5,9,'#fff','center',900)}
@@ -911,7 +912,6 @@ function nav(){
  txt('EXP '+(q*100).toFixed(1)+'%',225,796.3,7.5,'#fff','center',900,OL,2)
 }
 function render(){
- if(shopping){c.save();c.translate(OX,EX/2);shopView();c.restore();return}
  if(charOpen){c.save();c.translate(OX,EX/2);charView();c.restore();c.save();c.translate(OX,EX);nav();c.restore();return}
  c.imageSmoothingQuality='high'
  c.save();c.translate(0,FD)
@@ -1023,16 +1023,20 @@ function charTap(x,y){
 // ───────── 상점 (뽑기 전용 화면) ─────────
 const RRATE=[66,24,7,2.4,.5,.1],GW=[35,27,20,12,6];
 const offers=()=>[['뽑기권 1장',100,()=>p.tickets++],['골드 주머니 '+fmt(400*1.2**sIdx()),50,()=>p.gold+=Math.round(400*1.2**sIdx())],['뽑기권 5장',450,()=>p.tickets+=5]];
-function shopView(){
- box(-OX,-EX/2,W,H,0,grad(-EX/2,H-EX/2,'#191e40','#39316b','#202441','#161b32'))
- let glow=c.createRadialGradient(225,215,8,225,215,200);glow.addColorStop(0,'#eedaffde');glow.addColorStop(.46,'#9675ff88');glow.addColorStop(1,'#7954e300');box(0,0,450,430,0,glow)
- for(let i=0;i<54;i++){let x=i*163%450,y=70+(i*87)%265;star(x,y,1.5+1.25*Math.sin(clock*2+i),'#e6dbffad')}
- line([24,24,16,32,24,40],'#fff',2.4);txt('돌아가기',62,32,14)
- box(238,16,92,32,16,'#ffffff18');ticket(258,32);txt(p.tickets+'장',306,32.5,13,'#fff','center',900)
- box(338,16,100,32,16,'#ffffff18');gem(356,32,9);txt(fmt(p.gems),404,32.5,13,'#fff','center',900)
- txt('숲의 보물 상자',225,86,26,'#fff','center',900);txt('새총 · 탄환 · 펫 · 성벽 장비 중 하나를 획득합니다',225,116,12,'#dad6ff','center',500)
- oval(225,282,91,11,'#18153650')
- at(225,215+Math.sin(clock*2)*4,1,()=>{
+// 상점: 장비창처럼 아래에서 올라오는 큰 패널 (전투는 위에서 계속)
+const shopRects=()=>{let L=PL(),Rr=PR(),T=panelTopV(),w=Rr-L,bw=(w-10)/2,ow=(w-20)/3;return {p1:[L,T+276,bw,54],p10:[L+bw+10,T+276,bw,54],offers:[0,1,2].map(i=>[L+i*(ow+10),T+372,ow,116])}};
+function shopPanel(L,Rr,T){
+ let w=Rr-L,cx=(L+Rr)/2,R0=shopRects();
+ box(L,T+6,w,256,12,grad(T+6,T+262,'#2a2a5a','#3e3478','#221f44'),'#8a7ad8',1.8)
+ c.save();c.beginPath();c.roundRect(L+1,T+7,w-2,254,11);c.clip()
+ let glow=c.createRadialGradient(cx,T+120,6,cx,T+120,150);glow.addColorStop(0,'#eedaffcc');glow.addColorStop(.5,'#9675ff66');glow.addColorStop(1,'#7954e300');box(L,T+6,w,256,0,glow)
+ for(let i=0;i<30;i++){let x=L+(i*163)%w,y=T+40+(i*87)%150;star(x,y,1.3+1.1*Math.sin(clock*2+i),'#e6dbffad')}
+ c.restore()
+ txt('숲의 보물 상자',L+14,T+26,17,'#fff','left',900,OL,3)
+ box(Rr-182,T+13,84,26,13,'#ffffff1c');ticket(Rr-164,T+26);txt(p.tickets+'장',Rr-124,T+26.5,13,'#fff','center',900)
+ box(Rr-92,T+13,84,26,13,'#ffffff1c');gem(Rr-76,T+26,8.5);txt(fmt(p.gems),Rr-42,T+26.5,13,'#fff','center',900)
+ oval(cx,T+168,70,8,'#18153650')
+ at(cx,T+118+Math.sin(clock*2)*3,.72,()=>{
   for(let i=0;i<12;i++)at(0,0,1,()=>poly([-9,-57,0,-102,9,-57],'#ffffff13'),i*TAU/12+clock*.08)
   box(-75,-54,150,77,25,grad(-54,17,'#e1c4ff','#9467f6','#6445cc'),'#372864',4);box(-70,-49,140,64,21,null,'#ffe298',7)
   box(-74,0,148,57,10,grad(0,57,'#7041c2','#9865fa'),'#382568',4);box(-70,42,140,12,4,'#ffbd59')
@@ -1041,27 +1045,26 @@ function shopView(){
   poly([-24,-1,0,-25,24,-1,0,26],'#fff2ae','#a75a45',3);poly([-16,-1,0,-17,16,-1,0,17],'#24d5c7','#4e548b',2);poly([0,-16,14,-1,0,1,-14,-1],'#affff2')
   star(-60,-41,13,'white');star(66,30,8,'#fff9ce')
  })
- for(let r=0;r<6;r++){let x=17+r*70;box(x,312,66,46,10,'#ffffff12',r===5?'hsl('+(clock*120%360)+' 100% 70%)':RC[r],1.8);fit(RAR[r],x+33,327,60,12,RC[r],'center',900);txt(RRATE[r]+'%',x+33,345,12,'#fff','center',800)}
- txt('중복 시 레벨 +1 · 펫·벽은 유니크까지 · 10회 뽑기는 레어 이상 1개 보장',225,374,9.5,'#cdc8ee','center',500)
- ;[[1,'1회 뽑기','뽑기권 1장 또는 다이아 100'],[10,'10회 뽑기','뽑기권 10장 또는 다이아 900']].forEach(([n,t,s],i)=>{
-  let x=22+i*208,ok=p.tickets>=n||p.gems>=(n===1?100:900);box(x,392,198,62,18,ok?grad(392,454,'#e0d4ff','#a890f0'):'#414761');txt(t,x+99,414,18,ok?'#2a2054':'#c6cada','center',900);txt(s,x+99,437,10,ok?'#3a2c70':'#9aa0b8','center',700)
+ let rw=(w-20-25)/6;for(let r=0;r<6;r++){let x=L+10+r*(rw+5);box(x,T+190,rw,42,9,'#ffffff12',r===5?'hsl('+(clock*120%360)+' 100% 70%)':RC[r],1.7);fit(RAR[r],x+rw/2,T+203,rw-6,11.5,RC[r],'center',900);txt(RRATE[r]+'%',x+rw/2,T+221,11.5,'#fff','center',800)}
+ fit('중복 시 레벨 +1 · 펫·벽은 유니크까지 · 10회 뽑기는 레어 이상 1개 보장',cx,T+248,w-20,10,'#cdc8ee','center',600)
+ ;[[1,'1회 뽑기','뽑기권 1장 또는 다이아 100',R0.p1],[10,'10회 뽑기','뽑기권 10장 또는 다이아 900',R0.p10]].forEach(([n,t,sub,[x,y,bw,bh]])=>{
+  let ok=p.tickets>=n||p.gems>=(n===1?100:900);box(x,y,bw,bh,14,ok?grad(y,y+bh,'#e8dcff','#a890f0'):'#414761',OL,1.6);txt(t,x+bw/2,y+20,17,ok?'#2a2054':'#c6cada','center',900);fit(sub,x+bw/2,y+40,bw-16,10,ok?'#3a2c70':'#9aa0b8','center',700)
  })
- txt('다이아 상점',225,486,16,'#fff','center',900)
+ txt('다이아 상점',L+6,T+356,15,'#ffe9c0','left',900,OL,2.6)
  offers().forEach(([n,g],i)=>{
-  let x=22+i*138,ok=p.gems>=g;box(x,504,130,140,14,'#ffffff10','#ffffff30',1.2)
-  if(i===1){coin(x+65,552,18)}else{ticket(x+65-(i?8:0),552);if(i)ticket(x+73,560)}
-  fit(n,x+65,592,118,12,'#fff','center',800)
-  box(x+14,608,102,26,13,ok?'#c6b7ff':'#414761');gem(x+38,621,7);txt(g,x+74,621.5,12,ok?'#2a2054':'#9aa0b8','center',900)
+  let [x,y,ow,oh]=R0.offers[i],m=x+ow/2,ok=p.gems>=g;box(x,y,ow,oh,12,grad(y,y+oh,'#5e3c28','#3a2416'),'#c8955a',1.5)
+  if(i===1)coin(m,y+34,16);else{ticket(m-(i?8:0),y+34);if(i)ticket(m+8,y+42)}
+  fit(n,m,y+66,ow-12,12,'#fff3dc','center',800)
+  box(x+10,y+80,ow-20,26,13,ok?'#c6b7ff':'#414761',OL,1.2);gem(m-22,y+93,7);txt(g,m+8,y+93.5,12.5,ok?'#2a2054':'#9aa0b8','center',900)
  })
- txt('스테이지를 클리어할 때마다 뽑기권 1장, 매일 출석 우편으로 다이아를 받습니다',225,676,10,'#cdc9ec','center',500)
- box(22,700,406,64,20,'#ffffff14','#ffffff30',1.2);txt('보유 장비 '+CATS.reduce((a,k)=>a+Object.keys(p.inv[k]).length,0)+' / 100 · 누적 뽑기 '+p.draws+'회',225,732,13,'#e6e0ff','center',700)
+ fit('보유 장비 '+CATS.reduce((a,k)=>a+Object.keys(p.inv[k]).length,0)+' / 100 · 누적 뽑기 '+p.draws+'회 · 스테이지 클리어마다 뽑기권 1장',cx,T+508,w-10,11,'#c8ac88','center',800)
 }
 function shopTap(x,y){
- if(y<52&&x<120)return shop(false)
- if(y>=392&&y<=454){if(x>=22&&x<220)pull(1);else if(x>=230&&x<428)pull(10);return}
- if(y>=504&&y<=644){let i=Math.floor((x-22)/138);if(i>=0&&i<3){let [n,g,f]=offers()[i];if(p.gems<g)return toast('다이아가 부족합니다');p.gems-=g;f();save();beep(630,1030,.19);toast(n+' 구매 완료')}}
+ let R0=shopRects(),inR=r=>x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3];
+ if(inR(R0.p1))return pull(1);if(inR(R0.p10))return pull(10)
+ R0.offers.forEach((r,i)=>{if(!inR(r))return;let [n,g,f]=offers()[i];if(p.gems<g)return toast('다이아가 부족합니다');p.gems-=g;f();save();beep(630,1030,.19);toast(n+' 구매 완료')})
 }
-function shop(on){if(on===shopping)return;drag=null;shopping=on;if(on)charOpen=false;$('#toast').textContent=''}
+function shop(on){drag=null;shopping=false;$('#toast').textContent='';if(on){charOpen=false;if(!(opened&&view==='shop'))rise=FD>1?0:1;view='shop';opened=true}else if(view==='shop')opened=false}
 function pull(n){
  let useT=p.tickets>=n,price=n===1?100:900;
  if(!useT&&p.gems<price)return toast('뽑기권 또는 다이아가 부족합니다')
@@ -1140,6 +1143,7 @@ function action(a){if(!a)return;
  else if(a==='reset'||a==='retry'){if(a==='reset'){let r=p.ratio;p=initial();p.ratio=r;daily();view='stat';opened=true;auto=train=fast=false}p.hp=maxHP();started=false;resetWave();save();modal.hidden=true}
 }
 function panelTap(x,y){
+ if(view==='shop')return shopTap(x,y);
  let t=panelTop(),L=PL(),Rr=PR(),cy=y-scrollTop()+(pScroll[view]||0);
  if(view==='equip'){
   let T=panelTopV();if(y<T+56){if(y>=T-4&&y<=T+34){let i=Math.floor((x-L)/((Rr-L)/4));if(i>=0&&i<4&&etab!==CATS[i]){etab=CATS[i];pScroll.equip=0}}return}
@@ -1157,7 +1161,6 @@ function point(e){let r=canvas.getBoundingClientRect();return [(e.clientX-r.left
 canvas.onpointerdown=e=>{
  if(drag||!modal.hidden||e.button!==0)return;
  let [sx,sy]=point(e),x=sx-OX,y=sy-EX;beep(290,340,.04,'sine',.015)
- if(shopping)return shopTap(x,sy-EX/2)
  if(charOpen&&y<NAVTOP)return charTap(x,sy-EX/2)
  if((sx<172&&sy<66)||sy<TOPH+2){
   if(sx<172)return openChar(true)
@@ -1166,10 +1169,10 @@ canvas.onpointerdown=e=>{
   if(x>=412+OX)return settings()
   return
  }
- if(y>=NAVTOP){let i=clamp(Math.floor((sx-4)/navW()),0,4);if(i===4)return shop(true);if(charOpen){charOpen=false;view=['stat','equip','skill','dungeon'][Math.max(0,i)];opened=true;rise=1;return}let v=['stat','equip','skill','dungeon'][Math.max(0,i)];if(opened&&view===v)opened=false;else{if(!opened||view!==v)rise=FD>1?0:1;view=v;opened=true}return}
+ if(y>=NAVTOP){let i=clamp(Math.floor((sx-4)/navW()),0,4);if(charOpen){charOpen=false;view=['stat','equip','skill','dungeon','shop'][i];opened=true;rise=1;return}let v=['stat','equip','skill','dungeon','shop'][i];if(opened&&view===v)opened=false;else{if(!opened||view!==v)rise=FD>1?0:1;view=v;opened=true}return}
  if(x>=332&&x<=400&&sy>=82-BUP&&sy<130-BUP){if(sy<106-BUP){auto=!auto;nextShot=0;return toast(auto?'자동 발사 · 스킬 자동 사용 시작':'자동 발사 중지')}fast=!fast;return}
  if(!tallOpen()){let L=skillList();for(let k=0;k<L.length;k++){let [u,v]=skillPos(k);if(dist(x-u,sy-v)<20)return useSkill(L[k].slot)}}
- if(opened&&y>=panelTop()-(view==='equip'?6:0)&&x>=PL()-10&&x<=PR()+10){if(view==='dungeon'||view==='skill'||y<scrollTop())return panelTap(x,y);drag={mode:'scroll',sy0:sy,sc0:pScroll[view]||0,x,y,moved:false}}
+ if(opened&&y>=panelTop()-(view==='equip'?6:0)&&x>=PL()-10&&x<=PR()+10){if(view==='dungeon'||view==='skill'||view==='shop'||y<scrollTop())return panelTap(x,y);drag={mode:'scroll',sy0:sy,sc0:pScroll[view]||0,x,y,moved:false}}
  else if(dist(x-PX,y-FD-PY)<46)drag={mode:'pull',dx:0,dy:0,len:0,x:sx,y:sy}
  else if(x>=66&&x<=158&&y-FD>=494&&y-FD<=540){
   let i=clamp(Math.floor((x-68)/29),0,2),id=rackIds()[i];if(id==null)return toast('상점 뽑기로 탄환을 획득하세요')
