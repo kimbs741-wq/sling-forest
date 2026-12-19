@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V6.6</title>
+<title>새총 키우기 · V6.7</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -734,7 +734,7 @@ function skillButtons(){
   if(s<2&&armed[s]){oval(x,y,20,20,null,'#fff797',2.5);txt('준비',x-28,y,9.5,'#fff797','center',900,OL,3)}
  })
 }
-const TT=138,tall=()=>view==='equip'||view==='skill',tallOpen=()=>opened&&!charOpen&&tall();
+const TT=104,tall=()=>view==='equip'||view==='skill',tallOpen=()=>opened&&!charOpen&&tall();
 const panelTopV=()=>tall()?TT-EX:view==='stat'?548-STATUP:548,panelTop=()=>!opened?800:panelTopV();
 // 하단 목록: 화면 전체 너비, 큰 글씨, 드래그·휠로 스크롤
 const pScroll={stat:0,skill:0,dungeon:0,equip:0},ROW={stat:41,skill:33,equip:38};
@@ -860,21 +860,22 @@ function panel(){
   })
  }
 }
-const TOPH=66,hudPills=()=>{let a=188-OX,b=376+OX,w=(b-a-12)/2;return [a,a+w,a+w+12,b]};
+const TOPH=34,BUP=34,hudPills=()=>{let a=188-OX,b=376+OX,w=(b-a-12)/2;return [a,a+w,a+w+12,b]};
 function topBar(){
- box(-OX,0,W,TOPH,0,grad(0,TOPH,'#4e3424','#3a2618','#2a1a10'));box(-OX,2,W,8,0,'#ffffff0d')
- for(let i=0;i<W;i+=7)line([i-OX,TOPH-7,i-OX+3,TOPH-7],'#7a5a3a88',1)
+ box(-OX,0,W,TOPH,0,grad(0,TOPH,'#4e3424','#3a2618','#2a1a10'));box(-OX,1.5,W,6,0,'#ffffff0d')
+ for(let i=0;i<W;i+=7)line([i-OX,TOPH-4,i-OX+3,TOPH-4],'#7a5a3a88',1)
  line([-OX,TOPH-1,W-OX,TOPH-1],'#9a7048',2);line([-OX,TOPH+1.5,W-OX,TOPH+1.5],OL,2.4);box(-OX,TOPH+3,W,4,0,'#2b1e1630')
  // 왼쪽 묶음은 화면 왼쪽 끝, 우편·설정은 오른쪽 끝에 붙이고 골드·다이아 칸은 남는 폭만큼 늘립니다
  let l=-OX,r=OX,[g0,g1,d0,d1]=hudPills();
- poly([68+l,8,166+l,8,175+l,20,166+l,32,68+l,32],grad(8,32,'#5e4028','#3a2416'),'#b08050',1.6);fit('['+title()+']',118+l,20.5,90,12.5,'#fff0d0','center',900,OL,2.5)
- box(68+l,37,56,20,4,grad(37,57,'#5e4028','#3a2416'),'#b08050',1.4);txt('Lv.'+p.plv,96+l,47.5,12,'#fff0d0','center',900,OL,2.5)
- box(g0,21,g1-g0,25,6,'#1e140c','#a07a4c',1.6);coin(g0+5,33.5,11);txt(fmt(p.gold),g1-7,34,13,'#fff','right',900,OL,2.5)
- box(d0,21,d1-d0,25,6,'#1e140c','#a07a4c',1.6);gem(d0+6,33.5,10);txt(fmt(p.gems),d1-7,34,13,'#fff','right',900,OL,2.5)
- box(384+r,24,24,18,2,'#f4ead8',OL,1.5);line([385+r,25,396+r,35,407+r,25],OL,1.4)
- if(p.mail.length){oval(406+r,22,6,6,'#e8402a','#fff',1);txt('!',406+r,22.5,8,'#fff','center',900)}
- at(429+r,33,1,()=>{for(let i=0;i<8;i++)at(0,0,1,()=>box(-2.5,-12,5,6,1,'#9aa8b8',OL,1),i*TAU/8);oval(0,0,9,9,'#b8c4d0',OL,1.4);oval(0,0,3.5,3.5,'#3a4a58')})
- avatar(34+l,33,.8)
+ // 얇은 상단 바(34px). 프로필 원과 Lv 상자는 바 아래로 조금 걸쳐 내려옵니다
+ poly([70+l,5,166+l,5,175+l,16,166+l,27,70+l,27],grad(5,27,'#5e4028','#3a2416'),'#b08050',1.6);fit('['+title()+']',119+l,16.5,88,12,'#fff0d0','center',900,OL,2.5)
+ box(70+l,32,54,19,5,grad(32,51,'#5e4028','#3a2416'),'#b08050',1.5);txt('Lv.'+p.plv,97+l,41.8,12,'#fff0d0','center',900,OL,2.5)
+ box(g0,6,g1-g0,22,6,'#1e140c','#a07a4c',1.6);coin(g0+5,17,10.5);txt(fmt(p.gold),g1-7,17.5,13,'#fff','right',900,OL,2.5)
+ box(d0,6,d1-d0,22,6,'#1e140c','#a07a4c',1.6);gem(d0+6,17,9.5);txt(fmt(p.gems),d1-7,17.5,13,'#fff','right',900,OL,2.5)
+ box(384+r,9,24,17,2,'#f4ead8',OL,1.5);line([385+r,10,396+r,19.5,407+r,10],OL,1.4)
+ if(p.mail.length){oval(406+r,8,6,6,'#e8402a','#fff',1);txt('!',406+r,8.5,8,'#fff','center',900)}
+ at(429+r,17,.82,()=>{for(let i=0;i<8;i++)at(0,0,1,()=>box(-2.5,-12,5,6,1,'#9aa8b8',OL,1),i*TAU/8);oval(0,0,9,9,'#b8c4d0',OL,1.4);oval(0,0,3.5,3.5,'#3a4a58')})
+ avatar(36+l,32,.78)
 }
 function stageBanner(){
  box(122,78,206,52,8,grad(78,130,'#3a2416ee','#22140cee'),'#c8955a',1.6)
@@ -894,7 +895,7 @@ function stageBanner(){
  }
 }
 function toggles(){
- chipBtn(336,84,60,20,auto,auto?'▶ 자동':'자동',10);chipBtn(336,107,60,20,fast,fast?'▶▶ 2배':'2배속',10)
+ chipBtn(336,84-BUP,60,20,auto,auto?'▶ 자동':'자동',10);chipBtn(336,107-BUP,60,20,fast,fast?'▶▶ 2배':'2배속',10)
  if(!tallOpen())skillButtons()
 }
 const navW=()=>(W-8)/5;
@@ -928,16 +929,16 @@ function render(){
  for(let m of meteors){line([m.x-20,m.y-40,m.x,m.y],'#ffb04a99',10);oval(m.x,m.y,9,9,'#ff7a3a','#ffe0a0',2)}
  for(let f of fx){
   c.globalAlpha=Math.min(1,f.life*4)
-  if(f.coin){if(f.t<0){let a=f.t+.75,b=Math.abs(Math.sin(a*9))*Math.max(0,1-a*2.4)*10;oval(f.sx,f.sy+6,6,2,'#2b1e1640');dropIcon(f.kind,f.sx,f.sy-b);if(Math.sin(clock*9+f.sx)>.6)star(f.sx+7,f.sy-9-b,3.5,'#fffbe0')}else{let k=clamp(f.t/f.dur,0,1),e=k*k,tx=(f.kind==='gem'?296:193)+OX,x=f.sx+(tx-f.sx)*e,y=f.sy+(25-FD-f.sy)*e-50*Math.sin(k*Math.PI);dropIcon(f.kind,x,y,.8)}}
+  if(f.coin){if(f.t<0){let a=f.t+.75,b=Math.abs(Math.sin(a*9))*Math.max(0,1-a*2.4)*10;oval(f.sx,f.sy+6,6,2,'#2b1e1640');dropIcon(f.kind,f.sx,f.sy-b);if(Math.sin(clock*9+f.sx)>.6)star(f.sx+7,f.sy-9-b,3.5,'#fffbe0')}else{let k=clamp(f.t/f.dur,0,1),e=k*k,tx=(f.kind==='gem'?296:193)+OX,x=f.sx+(tx-f.sx)*e,y=f.sy+(17-FD-f.sy)*e-50*Math.sin(k*Math.PI);dropIcon(f.kind,x,y,.8)}}
   else if(f.ring){c.globalAlpha=f.life/.35;oval(f.x,f.y,f.ring*(1.2-f.life/.35*.6),f.ring*(1.2-f.life/.35*.6)*.6,null,f.f,4)}
   else if(f.t){if(f.sub)txt(f.sub,f.x,f.y-f.size*.86,f.size*.56,'#ff6a3a','center',900,OL,3);txt(f.t,f.x,f.y,f.size,f.f,'center',900,OL,4.2)}
   else star(f.x,f.y,4,f.f)
  }
  c.globalAlpha=1
- if(freezeT>0){c.save();c.globalAlpha=.18;box(0,72-FD,W,370+EX,0,'#bff4ff');c.restore()}
+ if(freezeT>0){c.save();c.globalAlpha=.18;box(0,TOPH-FD,W,408+EX,0,'#bff4ff');c.restore()}
  c.restore()
  if(drag?.mode==='pull'){pan(.35);c.save();c.translate(0,FD);field(launcher);c.restore()}else pan(1)
- c.save();c.translate(OX,0);topBar();stageBanner();toggles();c.restore()
+ c.save();c.translate(OX,0);topBar();c.save();c.translate(0,-BUP);stageBanner();c.restore();toggles();c.restore()
  c.save();c.translate(OX,EX);nav();c.restore()
  if(bannerFx){let a=Math.min(1,bannerFx.life*3,(2.4-bannerFx.life)*5),M=W/2,Y=236+EX*.3;c.save();c.globalAlpha=Math.max(0,a);box(M-185,Y,370,74,14,grad(Y,Y+74,'#3a2416f0','#22140cf0'),'#ffd87a',2);txt(bannerFx.t,M,Y+26,24,'#ffe07a','center',900,'#1e1008',4);txt(bannerFx.sub,M,Y+55,11,'#fff3dc','center',800);c.restore()}
 }
@@ -1158,7 +1159,7 @@ canvas.onpointerdown=e=>{
  let [sx,sy]=point(e),x=sx-OX,y=sy-EX;beep(290,340,.04,'sine',.015)
  if(shopping)return shopTap(x,sy-EX/2)
  if(charOpen&&y<NAVTOP)return charTap(x,sy-EX/2)
- if(sy<70){
+ if((sx<172&&sy<66)||sy<TOPH+2){
   if(sx<172)return openChar(true)
   if(x>=hudPills()[0]-4&&x<378+OX)return shop(true)
   if(x>=378+OX&&x<412+OX)return mailbox()
@@ -1166,7 +1167,7 @@ canvas.onpointerdown=e=>{
   return
  }
  if(y>=NAVTOP){let i=clamp(Math.floor((sx-4)/navW()),0,4);if(i===4)return shop(true);if(charOpen){charOpen=false;view=['stat','equip','skill','dungeon'][Math.max(0,i)];opened=true;rise=1;return}let v=['stat','equip','skill','dungeon'][Math.max(0,i)];if(opened&&view===v)opened=false;else{if(!opened||view!==v)rise=FD>1?0:1;view=v;opened=true}return}
- if(x>=332&&x<=400&&sy>=82&&sy<130){if(sy<106){auto=!auto;nextShot=0;return toast(auto?'자동 발사 · 스킬 자동 사용 시작':'자동 발사 중지')}fast=!fast;return}
+ if(x>=332&&x<=400&&sy>=82-BUP&&sy<130-BUP){if(sy<106-BUP){auto=!auto;nextShot=0;return toast(auto?'자동 발사 · 스킬 자동 사용 시작':'자동 발사 중지')}fast=!fast;return}
  if(!tallOpen()){let L=skillList();for(let k=0;k<L.length;k++){let [u,v]=skillPos(k);if(dist(x-u,sy-v)<20)return useSkill(L[k].slot)}}
  if(opened&&y>=panelTop()-(view==='equip'?6:0)&&x>=PL()-10&&x<=PR()+10){if(view==='dungeon'||view==='skill'||y<scrollTop())return panelTap(x,y);drag={mode:'scroll',sy0:sy,sc0:pScroll[view]||0,x,y,moved:false}}
  else if(dist(x-PX,y-FD-PY)<46)drag={mode:'pull',dx:0,dy:0,len:0,x:sx,y:sy}
