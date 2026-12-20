@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V8.0</title>
+<title>새총 키우기 · V8.2</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -37,20 +37,22 @@ h2{margin:0 0 2.5cqw;color:#3a2010;font-size:5cqw}section button{margin:3.5cqw .
 'use strict';
 // ───────── 외부 이미지 에셋 (GitHub에서 ./images/ 파일만 바꿔도 바로 적용) ─────────
 // 파일이 없거나 아직 불러오지 못했으면 기존 Canvas 그림으로 대신 그립니다.
+// 모든 이미지는 index.html 옆의 images 폴더 하나에 모읍니다 (하위 폴더 없음).
+const IMAGE_DIR='./images/';
 const ASSET_PATHS={
- bg_stage1:'./images/bg_stage1.png',     // 챕터별 전장 배경 (9:16 권장, 비율 유지로 꽉 채움). 11챕터부터 1~10 순환
- bg_stage2:'./images/bg_stage2.png',
- bg_stage3:'./images/bg_stage3.png',
- bg_stage4:'./images/bg_stage4.png',
- bg_stage5:'./images/bg_stage5.png',
- bg_stage6:'./images/bg_stage6.png',
- bg_stage7:'./images/bg_stage7.png',
- bg_stage8:'./images/bg_stage8.png',
- bg_stage9:'./images/bg_stage9.png',
- bg_stage10:'./images/bg_stage10.png',
- wall_stone:'./images/wall_stone.png',   // 성벽 (가로로 긴 투명 PNG, 화면 너비에 꽉 차게)
- avatar_mage:'./images/avatar_mage.png', // 상단 바 원형 프로필 (정사각형 권장)
- slingshot:'./images/slingshot.png'      // 설치형 새총 (고무줄 없는 투명 PNG)
+ bg_stage1:`${IMAGE_DIR}bg_stage1.png`,     // 챕터별 전장 배경 (9:16 권장, 비율 유지로 꽉 채움). 11챕터부터 1~10 순환
+ bg_stage2:`${IMAGE_DIR}bg_stage2.png`,
+ bg_stage3:`${IMAGE_DIR}bg_stage3.png`,
+ bg_stage4:`${IMAGE_DIR}bg_stage4.png`,
+ bg_stage5:`${IMAGE_DIR}bg_stage5.png`,
+ bg_stage6:`${IMAGE_DIR}bg_stage6.png`,
+ bg_stage7:`${IMAGE_DIR}bg_stage7.png`,
+ bg_stage8:`${IMAGE_DIR}bg_stage8.png`,
+ bg_stage9:`${IMAGE_DIR}bg_stage9.png`,
+ bg_stage10:`${IMAGE_DIR}bg_stage10.png`,
+ wall_stone:`${IMAGE_DIR}wall_stone.png`,   // 성벽 (가로로 긴 투명 PNG, 화면 너비에 꽉 차게)
+ avatar_mage:`${IMAGE_DIR}avatar_mage.png`, // 상단 바 원형 프로필 (정사각형 권장)
+ slingshot:`${IMAGE_DIR}slingshot.png`      // 설치형 새총 (고무줄 없는 투명 PNG)
 };
 // 이미지에 맞춰 위치를 조정하는 값 (논리 화면 450×800 기준)
 const ASSET_LAYOUT={
@@ -61,6 +63,36 @@ const ASSET_LAYOUT={
 const IMG={};
 if(typeof Image==='function')for(const k in ASSET_PATHS){const im=new Image();im.decoding='async';im.src=ASSET_PATHS[k];IMG[k]=im}
 const ready=k=>{const im=IMG[k];return !!im&&im.complete&&im.naturalWidth>0};
+
+// ───────── 장비 창 UI 파츠 (./images/) ─────────
+// 파일이 없거나 불러오기에 실패하면(onerror) 그 부분만 기존 Canvas 그림으로 자동 대체됩니다. 글자는 이미지 위에 따로 얹어 그립니다.
+const UI_ASSETS={
+ panelParchment:`${IMAGE_DIR}panel_parchment.png`, // 장비 창 전체 양피지 배경
+ tabActive:`${IMAGE_DIR}tab_active.png`,           // 상단 탭 (선택됨)
+ tabInactive:`${IMAGE_DIR}tab_inactive.png`,       // 상단 탭 (미선택)
+ boxEquipped:`${IMAGE_DIR}box_equipped.png`,       // 장착 정보 박스 (갈색 나무 박스)
+ btnGreen:`${IMAGE_DIR}btn_green.png`,             // (선택) 'E 장착중' 초록 버튼
+ iconLock:`${IMAGE_DIR}icon_lock.png`,             // (선택) 자물쇠 아이콘
+ slotLocked:`${IMAGE_DIR}slot_locked.png`,         // 잠긴 칸 프레임 (자물쇠 포함)
+ frames:{
+  normal:`${IMAGE_DIR}frame_normal.png`,           // 노말 (초록)
+  rare:`${IMAGE_DIR}frame_rare.png`,               // 레어 (파랑)
+  epic:`${IMAGE_DIR}frame_epic.png`,               // 에픽 (보라)
+  unique:`${IMAGE_DIR}frame_unique.png`,           // 유니크 (금색)
+  legend:`${IMAGE_DIR}frame_legend.png`,           // 전설 (빨강)
+  mythic:`${IMAGE_DIR}frame_mythic.png`            // 레전더리 (무지개/오팔)
+ }
+};
+// 새총 개별 투명 PNG: ./images/slingshot_{번호}.png (1~30). 번호 = 장비 id + 1 (노말 1등급 = 1, 레전더리 5등급 = 30)
+const SLING_PATH=n=>IMAGE_DIR+'slingshot_'+n+'.png',FRAME_KEYS=['normal','rare','epic','unique','legend','mythic'];
+const UIMG={},SLIMG=[];
+function loadUi(src){if(typeof Image!=='function')return null;const im=new Image();im.decoding='async';im.onerror=()=>{im.failed=true};im.src=src;return im}
+for(const k in UI_ASSETS)if(k!=='frames')UIMG[k]=loadUi(UI_ASSETS[k]);
+for(const k in UI_ASSETS.frames)UIMG['frame_'+k]=loadUi(UI_ASSETS.frames[k]);
+for(let i=0;i<30;i++)SLIMG[i]=loadUi(SLING_PATH(i+1));
+const imgOk=im=>!!im&&!im.failed&&im.complete&&im.naturalWidth>0,uiOk=k=>imgOk(UIMG[k]);
+function uiImg(k,x,y,w,h){if(!uiOk(k))return false;c.drawImage(UIMG[k],x,y,w,h);return true}
+function containImg(im,x,y,w,h){let s=Math.min(w/im.naturalWidth,h/im.naturalHeight),dw=im.naturalWidth*s,dh=im.naturalHeight*s;c.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
 
 const $=s=>document.querySelector(s),canvas=$('canvas'),modal=$('#modal'),TAU=Math.PI*2;
 let c=canvas.getContext('2d');c.scale(2,2);
@@ -743,7 +775,8 @@ function wallIcon(x,y,id,r){
  })
 }
 function itemIcon(cat,id,x,y,r){
- if(cat==='s')Mesh3D.fork(x,y,id,0,r*.95)
+ if(cat==='s'&&imgOk(SLIMG[id]))containImg(SLIMG[id],x-r*1.25,y-r*1.25,r*2.5,r*2.5)
+ else if(cat==='s')Mesh3D.fork(x,y,id,0,r*.95)
  else if(cat==='a')Mesh3D.ammoModel(x,y,id,r*.75,false,.6)
  else if(cat==='p')Mesh3D.pet(x,y,id,r*.8)
  else wallIcon(x,y,id,r)
@@ -927,16 +960,16 @@ const panelMax=()=>view==='skill'?0:Math.max(0,panelContentH()-(NAVTOP-6-scrollT
 function equipHead(L,Rr,T){
  let tw=(Rr-L)/4;
  const tab=(x,y,w,h,f,st,sw)=>{c.beginPath();c.moveTo(x,y+h);c.lineTo(x,y+9);c.quadraticCurveTo(x,y,x+9,y);c.lineTo(x+w-9,y);c.quadraticCurveTo(x+w,y,x+w,y+9);c.lineTo(x+w,y+h);paint(f,st,sw)};
- CATS.forEach((k,i)=>{if(etab===k)return;let x=L+i*tw;tab(x+3,T+6,tw-6,23,grad(T+6,T+29,'#5a3c26','#3a2416'),OL,1.6);txt(CATN[k],x+tw/2,T+18.5,14.5,'#c8ac88','center',900,OL,2.5)})
- {let i=CATS.indexOf(etab),x=L+i*tw;tab(x+1,T,tw-2,32,grad(T,T+32,'#e6b468','#a8743c','#4a2e1c'),OL,2);c.save();c.beginPath();c.rect(x+1,T+29,tw-2,6);c.fillStyle='#4a2e1c';c.fill();c.restore()
-  line([x+10,T+2.5,x+tw-10,T+2.5],'#fff0b8',2.2);txt(CATN[etab],x+tw/2,T+15,16,'#fff8e0','center',900,OL,3)}
+ CATS.forEach((k,i)=>{if(etab===k)return;let x=L+i*tw;if(!uiImg('tabInactive',x+3,T+6,tw-6,23))tab(x+3,T+6,tw-6,23,grad(T+6,T+29,'#5a3c26','#3a2416'),OL,1.6);txt(CATN[k],x+tw/2,T+18.5,14.5,'#c8ac88','center',900,OL,2.5)})
+ {let i=CATS.indexOf(etab),x=L+i*tw;if(!uiImg('tabActive',x+1,T,tw-2,34)){tab(x+1,T,tw-2,32,grad(T,T+32,'#e6b468','#a8743c','#4a2e1c'),OL,2);c.save();c.beginPath();c.rect(x+1,T+29,tw-2,6);c.fillStyle='#4a2e1c';c.fill();c.restore()
+  line([x+10,T+2.5,x+tw-10,T+2.5],'#fff0b8',2.2)}txt(CATN[etab],x+tw/2,T+15,16,'#fff8e0','center',900,OL,3)}
  if(etab==='p'){let n=claimable();fit('출전 '+p.party.length+' / '+petSlots()+' · 보유 '+Object.keys(p.pets).length+' / 20'+(n?' · 받을 수 있는 펫 '+n+'마리!':' · 미션을 깨면 펫을 얻어요'),L+4,T+45,Rr-L-8,13,n?'#ffe27a':'#fff3dc','left',900,OL,2.5);return}
- let eid=p.eq[etab],y=T+45,parts;
+ let eid=p.eq[etab],y=T+45,parts;uiImg('boxEquipped',L-2,y-13,Rr-L+4,26);
  if(eid>=0){let {r,g}=gi(eid),lv=p.inv[etab][eid];parts=[['장착 중: ','#fff3dc'],['['+RAR[r]+' '+(g+1)+'등급] ',r===0?'#e8e4dc':RC[r]],[gname(etab,eid)+' Lv.'+lv+' ','#fff'],['('+gearText(etab,eid,lv)+')','#7ae07a']]}
  else parts=[['장착 중: 없음 · 보유한 펫을 눌러 장착하세요','#fff3dc']];
  let max=Rr-L-(eid>=0?78:0),size=13;c.font='900 '+size+'px '+FONT;let w=parts.reduce((a,q)=>a+c.measureText(q[0]).width,0);if(w>max)size*=max/w;
  let x=L+4;for(let [t,col] of parts){txt(t,x,y,size,col,'left',900,OL,2.5);c.font='900 '+size+'px '+FONT;x+=c.measureText(t).width}
- if(eid>=0){box(Rr-72,y-9,70,18,5,'#2a8a3a','#9affaa',1);txt('E 장착중',Rr-37,y+.5,11,'#fff','center',900)}
+ if(eid>=0){if(!uiImg('btnGreen',Rr-72,y-10,70,20))box(Rr-72,y-9,70,18,5,'#2a8a3a','#9affaa',1);txt('E 장착중',Rr-37,y+.5,11,'#fff','center',900,OL,2)}
 }
 // 장비 카드: 가로:세로 = 4:3
 function equipGrid(L,Rr,y0){
@@ -949,16 +982,18 @@ function equipGrid(L,Rr,y0){
    let id=r*5+g,x=L+54+g*cw,lv=p.inv[etab][id],eq=p.eq[etab]===id,ic=h*.3,ix=x+h*.38,iy=m+3,fs=clamp(w*.135,9,13);
    if(lv){
     let rc=r===0?'#f4f1ea':RC[r];box(x,y,w,h,7,grad(y,y+h,mixHex('#3e2818',FILL[r][0],.34),mixHex('#2e1c10',FILL[r][1],.3)));box(x+2,y+2,w-4,h*.36,5,'#ffffff12')
-    if(r===5){c.save();let gg=c.createLinearGradient(x,y,x+w,y+h);for(let k=0;k<5;k++)gg.addColorStop(k/4,'hsl('+((clock*120+k*70)%360)+' 100% 66%)');c.shadowColor='hsl('+(clock*120%360)+' 100% 60%)';c.shadowBlur=10;box(x,y,w,h,7,null,gg,2.2);c.restore()}
+    if(uiOk('frame_'+FRAME_KEYS[r])){c.drawImage(UIMG['frame_'+FRAME_KEYS[r]],x,y,w,h);if(eq)box(x,y,w,h,7,null,'#9affaa',2.2)}
+    else if(r===5){c.save();let gg=c.createLinearGradient(x,y,x+w,y+h);for(let k=0;k<5;k++)gg.addColorStop(k/4,'hsl('+((clock*120+k*70)%360)+' 100% 66%)');c.shadowColor='hsl('+(clock*120%360)+' 100% 60%)';c.shadowBlur=10;box(x,y,w,h,7,null,gg,2.2);c.restore()}
     else{if(r===4){c.save();c.shadowColor='#ff3b3b';c.shadowBlur=6}box(x,y,w,h,7,null,eq?'#9affaa':rc,eq?2.6:1.7);if(r===4)c.restore()}
     itemIcon(etab,id,ix,iy,ic)
     fit(gname(etab,id),x+w-5,y+fs*.95,w-h*.5,fs*.85,'#fff','right',900,OL,2.6)
     let full=lv>=MAXLV[r];txt('Lv.'+lv,x+w-5,y+h-fs*(full?1.55:.95),fs,'#fff','right',900,OL,2.6);if(full)txt('MAX',x+w-5,y+h-fs*.62,fs*.82,'#ffe14a','right',900,OL,2.6)
-    if(eq){let ew=w>=90?44:15;box(x+3,y+3,ew,12,3,'#2a8a3a','#9affaa',1);txt(w>=90?'E 장착중':'E',x+3+ew/2,y+9.3,8.5,'#fff','center',900)}
+    if(eq){let ew=w>=90?44:15;if(!uiImg('btnGreen',x+3,y+3,ew,12))box(x+3,y+3,ew,12,3,'#2a8a3a','#9affaa',1);txt(w>=90?'E 장착중':'E',x+3+ew/2,y+9.3,8.5,'#fff','center',900)}
    }else{
-    box(x,y,w,h,7,grad(y,y+h,mixHex('#221810',FILL[r][1],.14),mixHex('#16100a',FILL[r][1],.1)),mixHex('#3a2a1e',r===0?'#bab4aa':RC[r],.35),1.4)
+    if(uiOk('slotLocked')){c.save();c.globalAlpha=.28;itemIcon(etab,id,ix,iy,ic);c.restore();c.drawImage(UIMG.slotLocked,x,y,w,h)}
+    else{box(x,y,w,h,7,grad(y,y+h,mixHex('#221810',FILL[r][1],.14),mixHex('#16100a',FILL[r][1],.1)),mixHex('#3a2a1e',r===0?'#bab4aa':RC[r],.35),1.4)
     c.save();c.globalAlpha=.28;itemIcon(etab,id,ix,iy,ic);c.restore();oval(ix,iy,ic*1.12,ic*1.12,'#0000004a')
-    lock(x+w*.56,m-2,clamp(w/90,.6,1));txt((g+1)+'등급',x+w-5,y+h-fs*.8,fs*.85,'#b8ae9e','right',900,OL,2.2)
+    let lz=clamp(w/90,.6,1);if(uiOk('iconLock'))c.drawImage(UIMG.iconLock,x+w*.56-11*lz,m-2-13*lz,22*lz,24*lz);else lock(x+w*.56,m-2,lz)}txt((g+1)+'등급',x+w-5,y+h-fs*.8,fs*.85,'#b8ae9e','right',900,OL,2.2)
    }
   }
  }
@@ -1009,7 +1044,7 @@ function panel(){
  if(!opened&&FD>=FDC-.5)return;
  let t=panelTopV(),L=PL(),Rr=PR(),y0=scrollTop(),bt=view==='equip'?t+28:t;
  box(-OX,bt,W,NAVTOP+2-bt,0,grad(bt,NAVTOP,'#4a2e1c','#3a2416','#2e1c10'));line([-OX,bt+1,W-OX,bt+1],OL,2.4);line([-OX,bt+3.2,W-OX,bt+3.2],'#a0744a',1.6)
- if(view==='equip')equipHead(L,Rr,t)
+ if(view==='equip'){uiImg('panelParchment',-OX,bt,W,NAVTOP+2-bt);equipHead(L,Rr,t)}
  if(view==='skill')skillTree(L,Rr,t)
  if(view==='shop')shopPanel(L,Rr,t)
  pScroll[view]=clamp(pScroll[view]||0,0,panelMax());let sc=pScroll[view];
