@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V8.2</title>
+<title>새총 키우기 · V8.3</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -953,7 +953,7 @@ const panelTopV=()=>tall()?TT-EX:view==='stat'?548-STATUP:548,panelTop=()=>!open
 const pScroll={stat:0,skill:0,dungeon:0,equip:0},ROW={stat:41,skill:33,equip:38};
 const FILL=[['#eeeae2','#a9a49a'],['#5a9af0','#2656a8'],['#a86cec','#56289c'],['#f4c444','#a86e0e'],['#f25454','#8e1616'],['#ffe08a','#b048b8']];
 const eqRow=()=>((PR()-PL()-54)/5-6)*.75+7;
-const scrollTop=()=>view==='equip'?panelTopV()+60:view==='skill'?panelTopV()+30:view==='stat'?panelTop()+8:panelTop()+22;
+const scrollTop=()=>view==='equip'?panelTopV()+(DOMUI&&etab==='p'?66:60):view==='skill'?panelTopV()+30:view==='stat'?panelTop()+8:panelTop()+22;
 const PL=()=>-OX+10,PR=()=>W-OX-10;
 const panelContentH=()=>view==='stat'?5*ROW.stat:view==='skill'?5*ROW.skill:view==='equip'?(etab==='p'?5*(petCH()+6):TIERS[etab]*eqRow()):0;
 const panelMax=()=>view==='skill'?0:Math.max(0,panelContentH()-(NAVTOP-6-scrollTop()));
@@ -963,9 +963,9 @@ function equipHead(L,Rr,T){
  CATS.forEach((k,i)=>{if(etab===k)return;let x=L+i*tw;if(!uiImg('tabInactive',x+3,T+6,tw-6,23))tab(x+3,T+6,tw-6,23,grad(T+6,T+29,'#5a3c26','#3a2416'),OL,1.6);txt(CATN[k],x+tw/2,T+18.5,14.5,'#c8ac88','center',900,OL,2.5)})
  {let i=CATS.indexOf(etab),x=L+i*tw;if(!uiImg('tabActive',x+1,T,tw-2,34)){tab(x+1,T,tw-2,32,grad(T,T+32,'#e6b468','#a8743c','#4a2e1c'),OL,2);c.save();c.beginPath();c.rect(x+1,T+29,tw-2,6);c.fillStyle='#4a2e1c';c.fill();c.restore()
   line([x+10,T+2.5,x+tw-10,T+2.5],'#fff0b8',2.2)}txt(CATN[etab],x+tw/2,T+15,16,'#fff8e0','center',900,OL,3)}
- if(etab==='p'){let n=claimable();fit('출전 '+p.party.length+' / '+petSlots()+' · 보유 '+Object.keys(p.pets).length+' / 20'+(n?' · 받을 수 있는 펫 '+n+'마리!':' · 미션을 깨면 펫을 얻어요'),L+4,T+45,Rr-L-8,13,n?'#ffe27a':'#fff3dc','left',900,OL,2.5);return}
+ if(etab==='p'){let n=claimable();fit('출전 '+p.party.length+' / '+petSlots()+' · 보유 '+Object.keys(p.pets).length+' / 20'+(n?' · 받을 수 있는 펫 '+n+'마리!':' · 미션을 깨면 펫을 얻어요'),L+4,T+(DOMUI?52:45),Rr-L-8,13,uiOk('panelParchment')?(n?'#a85a00':'#4a2a10'):n?'#ffe27a':'#fff3dc','left',900,uiOk('panelParchment')?'#fff3dc':OL,2.5);return}
  let eid=p.eq[etab],y=T+45,parts;uiImg('boxEquipped',L-2,y-13,Rr-L+4,26);
- if(eid>=0){let {r,g}=gi(eid),lv=p.inv[etab][eid];parts=[['장착 중: ','#fff3dc'],['['+RAR[r]+' '+(g+1)+'등급] ',r===0?'#e8e4dc':RC[r]],[gname(etab,eid)+' Lv.'+lv+' ','#fff'],['('+gearText(etab,eid,lv)+')','#7ae07a']]}
+ if(eid>=0){let {r,g}=gi(eid),lv=p.inv[etab][eid];parts=[['장착 중: ','#fff3dc'],[gname(etab,eid)+' Lv.'+lv+' ','#fff'],['('+gearText(etab,eid,lv)+')','#7ae07a']]}
  else parts=[['장착 중: 없음 · 보유한 펫을 눌러 장착하세요','#fff3dc']];
  let max=Rr-L-(eid>=0?78:0),size=13;c.font='900 '+size+'px '+FONT;let w=parts.reduce((a,q)=>a+c.measureText(q[0]).width,0);if(w>max)size*=max/w;
  let x=L+4;for(let [t,col] of parts){txt(t,x,y,size,col,'left',900,OL,2.5);c.font='900 '+size+'px '+FONT;x+=c.measureText(t).width}
@@ -977,7 +977,6 @@ function equipGrid(L,Rr,y0){
  let cw=(Rr-L-54)/5,w=cw-6,h=w*.75,rh=eqRow();
  for(let r=0;r<TIERS[etab];r++){
   let y=y0+r*rh,m=y+h/2;
-  fit(RAR[r],L+25,m,50,15,r===5?'hsl('+(clock*120%360)+' 100% 74%)':r===0?'#f4f1ea':RC[r],'center',900,OL,3)
   for(let g=0;g<5;g++){
    let id=r*5+g,x=L+54+g*cw,lv=p.inv[etab][id],eq=p.eq[etab]===id,ic=h*.3,ix=x+h*.38,iy=m+3,fs=clamp(w*.135,9,13);
    if(lv){
@@ -1044,12 +1043,13 @@ function panel(){
  if(!opened&&FD>=FDC-.5)return;
  let t=panelTopV(),L=PL(),Rr=PR(),y0=scrollTop(),bt=view==='equip'?t+28:t;
  box(-OX,bt,W,NAVTOP+2-bt,0,grad(bt,NAVTOP,'#4a2e1c','#3a2416','#2e1c10'));line([-OX,bt+1,W-OX,bt+1],OL,2.4);line([-OX,bt+3.2,W-OX,bt+3.2],'#a0744a',1.6)
- if(view==='equip'){uiImg('panelParchment',-OX,bt,W,NAVTOP+2-bt);equipHead(L,Rr,t)}
+ const domEq=DOMUI&&view==='equip'&&etab!=='p';
+ if(view==='equip'&&!domEq){uiImg('panelParchment',-OX,bt,W,NAVTOP+2-bt);equipHead(L,Rr,t)}
  if(view==='skill')skillTree(L,Rr,t)
  if(view==='shop')shopPanel(L,Rr,t)
  pScroll[view]=clamp(pScroll[view]||0,0,panelMax());let sc=pScroll[view];
  c.save();c.beginPath();c.rect(L-4,y0-4,Rr-L+8,NAVTOP-3-y0);c.clip();c.translate(0,-sc)
- if(view==='equip')equipGrid(L,Rr,y0)
+ if(view==='equip'&&!domEq)equipGrid(L,Rr,y0)
  if(view==='stat'){
   let s=stats();
   for(let i=0;i<5;i++){
@@ -1211,7 +1211,7 @@ function nav(){
  box(-OX,792,W,8,0,'#1a0e08');let q=p.exp/needExp();if(q>0)box(-OX,792,W*q,8,0,grad(792,800,'#ffe07a','#d89020'))
  txt('EXP '+(q*100).toFixed(1)+'%',225,796.3,7.5,'#fff','center',900,OL,2)
 }
-function render(){adminFill();
+function render(){adminFill();eqUpdate();
  if(charOpen){c.save();c.translate(OX,EX/2);charView();c.restore();c.save();c.translate(OX,EX);nav();c.restore();return}
  c.imageSmoothingQuality='high'
  c.save();c.translate(0,FD)
@@ -1408,7 +1408,7 @@ function petGrid(x0,y0,tw,ch){
  }
 }
 function petHit(x0,y0,tw,ch,x,y){for(let i=0;i<20;i++){let [cx,cy,w,h]=petCell(x0,tw,ch,i);if(x>=cx&&x<=cx+w&&y>=y0+cy&&y<=y0+cy+h)return i}return -1}
-const petCH=()=>Math.min((PR()-PL()-18)/4*.9,(NAVTOP-10-panelTopV()-60)/5-6);
+const petCH=()=>Math.min((PR()-PL()-18)/4*.9,(NAVTOP-10-scrollTop())/5-6);
 
 // ───────── 상점: 뽑기 / 일일보상 / 재화 ─────────
 const RRATE=[66,24,7,2.4,.5,.1],GW=[35,27,20,12,6];
@@ -1502,6 +1502,85 @@ function pull(n,free=false,cat='s',title=null){
  else dialog(title||'10회 뽑기 결과','<div class="grid">'+res.map((o,i)=>'<div class="cell" style="--rc:'+RC[gi(o.id).r]+';animation-delay:'+i*.05+'s"><canvas id="reward'+i+'" width="80" height="80"></canvas><b>'+gname(o.cat,o.id)+'</b><br>'+o.note+'</div>').join('')+'</div>남은 '+CATN[cat]+' 뽑기권 '+p.tk[cat]+'장 · 다이아 '+fmt(p.gems),again)
  res.forEach((o,i)=>paintIcon('#reward'+i,o.cat,o.id))
 }
+// ───────── 장비 창 HTML/CSS 오버레이 (새총·탄환·벽) ─────────
+// 탭 바 + 양피지 본문(장착 정보 박스 + 5열 슬롯 그리드)을 HTML로 만들어 캔버스 위에 겹칩니다.
+// 패널이 올라오고 내려가는 움직임은 매 프레임 render()에서 위치만 맞춥니다. 펫 탭은 탭 바만 HTML이고 본문은 캔버스입니다.
+const USE_COMBINED_LOCK_SLOT=false; // true면 잠긴 칸에 slot_locked.png 한 장을 쓰고, false면 등급 테두리를 어둡게 + 자물쇠 아이콘
+const EQ_TABH=38;                    // 탭 바 높이 (논리 좌표, 활성 탭 = 이 높이, 비활성 = 6 낮게)
+const DOMUI=typeof document!=='undefined'&&typeof document.createElement==='function'&&typeof document.createElement('div').insertAdjacentHTML==='function';
+let eqUI=null,eqSig='',eqSel=-1;
+const LOCK_SVG='<svg viewBox="0 0 24 28" class="lk"><path d="M6 12V8a6 6 0 0 1 12 0v4" fill="none" stroke="#f6d27a" stroke-width="3.2"/><rect x="2.5" y="11" width="19" height="15" rx="3" fill="url(#lkg)" stroke="#5a3410" stroke-width="1.4"/><circle cx="12" cy="18" r="2.2" fill="#5a3410"/><defs><linearGradient id="lkg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#d89a2a"/></linearGradient></defs></svg>';
+function eqInit(){
+ if(!DOMUI||eqUI)return;
+ const css=`#equipUI{position:absolute;left:0;width:100%;display:flex;flex-direction:column;overflow:hidden;z-index:2;font-family:inherit}
+#equipUI .etabs{flex-shrink:0;display:grid;grid-template-columns:repeat(4,1fr);align-items:end;gap:1.2cqw;padding:0 2.2cqw;border-bottom:.9cqw solid #3a2212;background:linear-gradient(#0000 55%,#3a2416 55%)}
+#equipUI .etab{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:1cqw;color:#f4e6c8;font-weight:900;font-size:3.6cqw;text-shadow:0 .3cqw 0 #2b1608,0 0 .8cqw #2b1608;background:linear-gradient(#5a3c26,#3a2416);border:.35cqw solid #1e1008;border-bottom:none;border-radius:2cqw 2cqw 0 0}
+#equipUI .etab.on{color:#fff8e0;font-size:4cqw;background:linear-gradient(#e6b468,#a8743c 70%,#4a2e1c)}
+#equipUI .etab.img{background:var(--bg) center/100% 100% no-repeat;border:none}
+#equipUI .etab canvas,#equipUI .etab img{width:5.2cqw;height:5.2cqw;filter:drop-shadow(0 .2cqw 0 #2b1608)}
+#equipUI .ebody{flex:1;display:flex;flex-direction:column;min-height:0;padding:1.6cqw 4.5% 0;background:linear-gradient(#4a2e1c,#3a2416 40%,#2e1c10)}
+#equipUI .ebody.img{background:var(--bg) center/100% 100% no-repeat}
+#equipUI .ebox{flex-shrink:0;position:relative;width:100%;aspect-ratio:769/150;background:linear-gradient(#7a5434,#4a3020);border:.5cqw solid #2b1608;border-radius:2.4cqw}
+#equipUI .ebox.img{background:var(--bg) center/100% 100% no-repeat;border:none}
+#equipUI .ethumb{position:absolute;left:3%;top:50%;transform:translateY(-50%);width:12%;aspect-ratio:1/1}
+#equipUI .etext{position:absolute;left:17%;width:59%;top:50%;transform:translateY(-50%);color:#fff3dc;text-shadow:0 .3cqw 0 #1e1008,0 0 .6cqw #1e1008;line-height:1.3;white-space:nowrap;overflow:hidden}
+#equipUI .etext b{display:block;font-size:3.6cqw;overflow:hidden;text-overflow:ellipsis}#equipUI .etext small{display:block;font-size:3cqw;color:#9aff8a;font-weight:800}
+#equipUI .ebtn{all:unset;cursor:pointer;position:absolute;left:78.2%;top:33.3%;width:18%;height:27%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:3.2cqw;text-shadow:0 .25cqw 0 #0a3a10}
+#equipUI .ebox:not(.img) .ebtn{background:linear-gradient(#5ad06a,#2a8a3a);border:.35cqw solid #9affaa;border-radius:1.6cqw}
+#equipUI .ebtn.go{animation:pulse 1s infinite}@keyframes pulse{50%{filter:brightness(1.25)}}
+#equipUI .egrid{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:6px 2px 12px;align-content:start;scrollbar-width:none}
+#equipUI .egrid::-webkit-scrollbar{display:none}
+#equipUI .slot{aspect-ratio:1/1;position:relative;overflow:hidden;border-radius:1.6cqw;cursor:pointer;background:linear-gradient(var(--f0),var(--f1));border:.5cqw solid var(--rc)}
+#equipUI .slot.img{background:none;border:none;border-radius:0}
+#equipUI .slot>.fr{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#equipUI .slot.lock{cursor:default}#equipUI .slot.lock:not(.img){filter:brightness(.45)}#equipUI .slot.lock>.fr{filter:brightness(.45)}
+#equipUI .slot.sel{outline:.7cqw solid #fff3a0;outline-offset:-.7cqw;box-shadow:0 0 2cqw #ffe27a}
+#equipUI .in{position:absolute;inset:12%;font-size:clamp(8px,2.4cqw,11px);font-weight:900;color:#fff;text-shadow:0 1px 0 #1e1008,0 0 3px #1e1008,1px 0 0 #1e1008,-1px 0 0 #1e1008}
+#equipUI .in .ic{position:absolute;left:8%;top:14%;width:64%;height:64%;object-fit:contain}
+#equipUI .in .nm{position:absolute;right:0;top:0;max-width:100%;font-size:.82em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#equipUI .in .lv{position:absolute;right:0;bottom:0}#equipUI .in .mx{color:#ffe14a;font-size:.8em}
+#equipUI .in .e{position:absolute;left:0;top:0;background:#2a8a3a;border:1px solid #9affaa;border-radius:3px;padding:0 3px;font-size:.8em;line-height:1.3}
+#equipUI .slot.lock .in{text-shadow:0 1px 0 #000}#equipUI .lkw{position:absolute;inset:12%}#equipUI .lk{position:absolute;left:50%;top:44%;width:30%;transform:translate(-50%,-50%);filter:drop-shadow(0 .3cqw 0 #2b1608)}
+#equipUI .gr{position:absolute;right:0;bottom:0;color:#e8dcc4;font-size:clamp(8px,2.2cqw,10px);font-weight:900;text-shadow:0 1px 0 #000,0 0 3px #000}`;
+ document.head.insertAdjacentHTML('beforeend','<style>'+css+'</style>');
+ modal.insertAdjacentHTML('beforebegin','<div id="equipUI" hidden></div>');eqUI=$('#equipUI');
+}
+function paintCanvasIcon(el,cat,id){if(!el?.getContext)return;let prev=c,s=el.width;c=el.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,s,s);itemIcon(cat,id,s/2,s/2,s*.34);c=prev}
+const iconHTML=(cat,id)=>cat==='s'&&imgOk(SLIMG[id])?'<img class="ic" src="'+SLING_PATH(id+1)+'" alt="">':'<canvas class="ic" width="96" height="96" data-ic="'+cat+':'+id+'"></canvas>';
+const frameHTML=r=>uiOk('frame_'+FRAME_KEYS[r])?'<img class="fr" src="'+UI_ASSETS.frames[FRAME_KEYS[r]]+'" alt="">':'';
+function eqBuild(){
+ let cat=etab,inv=p.inv[cat],eq=p.eq[cat],sid=eqSel>=0&&inv[eqSel]?eqSel:eq,tabs='',rows=TIERS[cat],slots='';
+ for(let k of CATS){let on=k===etab,key=on?'tabActive':'tabInactive',img=uiOk(key),h=on?EQ_TABH:EQ_TABH-6,icon=k==='p'?'':k==='s'&&p.eq.s>=0&&imgOk(SLIMG[p.eq.s])?'<img src="'+SLING_PATH(p.eq.s+1)+'" alt="">':'<canvas width="48" height="48" data-ic="'+k+':'+(k==='p'?(p.party[0]??0):Math.max(0,p.eq[k]))+'"></canvas>';
+  tabs+='<button class="etab'+(on?' on':'')+(img?' img':'')+'" data-action="et:'+k+'" style="height:'+(h/W*100)+'cqw'+(img?';--bg:url('+UI_ASSETS[key]+')':'')+'">'+icon+'<span>'+CATN[k]+'</span></button>'}
+ if(cat!=='p'){
+  for(let id=0;id<rows*5;id++){let r=Math.floor(id/5),g=id%5,lv=inv[id],rc=r===0?'#c8c0b0':RC[r],st='--rc:'+rc+';--f0:'+mixHex('#3e2818',FILL[r][0],.34)+';--f1:'+mixHex('#2e1c10',FILL[r][1],.3);
+   if(lv){let full=lv>=MAXLV[r];slots+='<div class="slot'+(uiOk('frame_'+FRAME_KEYS[r])?' img':'')+(id===sid?' sel':'')+'" data-action="slot:'+id+'" style="'+st+'">'+frameHTML(r)+'<div class="in">'+iconHTML(cat,id)+'<span class="nm">'+gname(cat,id)+'</span><span class="lv">'+(full?'<span class="mx">MAX</span> ':'')+'Lv.'+lv+'</span>'+(eq===id?'<span class="e">E</span>':'')+'</div></div>'}
+   else if(USE_COMBINED_LOCK_SLOT&&uiOk('slotLocked'))slots+='<div class="slot lock img" style="'+st+'"><img class="fr" src="'+UI_ASSETS.slotLocked+'" alt=""><div class="lkw"><span class="gr">'+(g+1)+'등급</span></div></div>'
+   else slots+='<div class="slot lock'+(uiOk('frame_'+FRAME_KEYS[r])?' img':'')+'" style="'+st+'">'+frameHTML(r)+'<div class="lkw">'+LOCK_SVG+'<span class="gr">'+(g+1)+'등급</span></div></div>'
+  }
+  let box='';
+  if(sid>=0&&inv[sid]){let {r}=gi(sid),lv=inv[sid],on=sid===eq,st=gearStat(cat,sid,lv),line2=cat==='s'?'공격력 +'+fmt(st.atk)+' · 속도 +'+st.spd+'%':gearText(cat,sid,lv);
+   box='<div class="ethumb slot'+(uiOk('frame_'+FRAME_KEYS[r])?' img':'')+'" style="--rc:'+(r===0?'#c8c0b0':RC[r])+';--f0:#3e2818;--f1:#2e1c10">'+frameHTML(r)+'<div class="in">'+iconHTML(cat,sid).replace('class="ic"','class="ic" style="left:12%;top:12%;width:76%;height:76%"')+'</div></div><div class="etext"><b>'+(on?'장착 중: ':'선택: ')+gname(cat,sid)+' Lv.'+lv+'</b><small>'+line2+'</small></div><button class="ebtn'+(on?'':' go')+'" data-action="ebtn">'+(on?'장착중':'장착')+'</button>'}
+  else box='<div class="etext"><b>장착 중: 없음</b><small>보유한 장비를 눌러 장착하세요</small></div>';
+  let bimg=uiOk('boxEquipped'),pimg=uiOk('panelParchment');
+  eqUI.innerHTML='<div class="etabs">'+tabs+'</div><div class="ebody'+(pimg?' img':'')+'"'+(pimg?' style="--bg:url('+UI_ASSETS.panelParchment+')"':'')+'><div class="ebox'+(bimg?' img':'')+'"'+(bimg?' style="--bg:url('+UI_ASSETS.boxEquipped+')"':'')+'>'+box+'</div><div class="egrid">'+slots+'</div></div>'
+ }else eqUI.innerHTML='<div class="etabs">'+tabs+'</div>'
+ eqUI.querySelectorAll('canvas[data-ic]').forEach(el=>{let [k,i]=el.dataset.ic.split(':');paintCanvasIcon(el,k,+i)})
+}
+function eqUpdate(){
+ if(!DOMUI)return;eqInit();
+ let off=(NAVTOP+8-panelTopV())*Math.max(FD/FDC,rise*rise),top=panelTopV()+EX+off,bot=NAVTOP+EX,show=view==='equip'&&opened&&!charOpen&&!stageSel&&top<bot-4;
+ eqUI.hidden=!show;if(!show)return
+ let s=eqUI.style;s.top=(top/H*100)+'%';s.height=(Math.max(0,(etab==='p'?Math.min(bot,top+EQ_TABH+4):bot)-top)/H*100)+'%';s.opacity=drag?.mode==='pull'?.35:1
+ let sig=JSON.stringify([etab,p.inv[etab],p.eq[etab],p.eq,p.party[0],eqSel,FRAME_KEYS.map(k=>uiOk('frame_'+k)),['tabActive','tabInactive','boxEquipped','panelParchment','slotLocked'].map(uiOk),SLIMG.map(imgOk),W]);
+ if(sig!==eqSig){let sc=eqUI.querySelector('.egrid')?.scrollTop||0;eqSig=sig;eqBuild();let g=eqUI.querySelector('.egrid');if(g)g.scrollTop=sc}
+}
+function eqAction(a){
+ if(a.startsWith('et:')){let k=a.slice(3);if(etab!==k){etab=k;eqSel=-1;pScroll.equip=0;beep(520,700,.05);let g=eqUI?.querySelector('.egrid');if(g)g.scrollTop=0}return true}
+ if(a.startsWith('slot:')){let id=+a.slice(5);if(!p.inv[etab][id])return true;let cur=eqSel>=0?eqSel:p.eq[etab];if(cur===id)openItem(etab,id);else{eqSel=id;beep(560,760,.05)}return true}
+ if(a==='ebtn'){let id=eqSel>=0?eqSel:p.eq[etab];if(id<0||!p.inv[etab][id])return true;if(p.eq[etab]===id)return openItem(etab,id),true;let old=maxHP();p.eq[etab]=id;if(etab==='w')p.hp=Math.max(1,Math.round(p.hp/old*maxHP()));eqSel=-1;save();beep(530,1040,.15);toast(gname(etab,id)+' 장착');return true}
+ return false
+}
 function paintIcon(sel,cat,id){let el=$(sel);if(!el?.getContext)return;let prev=c,s=el.width;c=el.getContext('2d');c.clearRect(0,0,s,s);itemIcon(cat,id,s/2,s/2,s*.36);c=prev}
 
 // ───────── 모달과 동작 ─────────
@@ -1544,7 +1623,7 @@ function settings(page){
  dialog('설정','<div class="menu">'+btn('음량<span>'+volName()+' ›</span>','set:sound')+btn('언어<span>'+(LANGS.find(o=>o[0]===(p.lang||'ko'))[1])+' ›</span>','set:lang')+btn('화면 비율<span>'+ratioName()+' ›</span>','set:ratio')+btn('관리자 모드<span>'+(p.admin?'ON':'OFF')+' ›</span>','set:admin',false,p.admin?'gold':'')+'</div>'+btn('데이터 초기화','wipe',false,'link')+(storage?'':'<div class="sub">저장소를 쓸 수 없어 현재 세션만 유지됩니다.</div>'),btn('닫기','close',false,'gold'))
 }
 document.addEventListener('click',ev=>action((ev.target?.closest?.('[data-action]')||ev.target)?.dataset?.action))
-function action(a){if(!a)return;
+function action(a){if(!a)return;if(eqAction(a))return;
  if(a==='close')modal.hidden=true
  else if(a==='shop'){modal.hidden=true;if(sel&&GCATS.includes(sel.cat))shopTab='g';shop(true)}
  else if(a.startsWith('pull:')){let [,n,k]=a.split(':');modal.hidden=true;pull(+n,false,k)}
@@ -1570,7 +1649,7 @@ function panelTap(x,y){
  let t=panelTop(),L=PL(),Rr=PR(),cy=y-scrollTop()+(pScroll[view]||0);
  if(view==='equip'){
   let T=panelTopV();if(y<T+56){if(y>=T-4&&y<=T+34){let i=Math.floor((x-L)/((Rr-L)/4));if(i>=0&&i<4&&etab!==CATS[i]){etab=CATS[i];pScroll.equip=0}}return}
-  if(etab==='p'){let i=petHit(L,T+60-(pScroll.equip||0),Rr-L,petCH(),x,y);if(i>=0)openPet(i);return}
+  if(etab==='p'){let i=petHit(L,scrollTop()-(pScroll.equip||0),Rr-L,petCH(),x,y);if(i>=0)openPet(i);return}
   let rh=eqRow(),cy2=y-(T+60)+(pScroll.equip||0),r=Math.floor(cy2/rh),g=Math.floor((x-L-54)/((Rr-L-54)/5));if(r>=0&&r<TIERS[etab]&&g>=0&&g<5&&cy2%rh<rh-7&&p.inv[etab][r*5+g])openItem(etab,r*5+g);return
  }
  if(view==='skill'){
