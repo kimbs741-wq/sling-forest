@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V9.4</title>
+<title>새총 키우기 · V9.5</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -101,6 +101,8 @@ function jobSprite(jobId,tier){
  tryT(tier);let v=jobSpriteCache[key];return v==='wait'?null:v
 }
 const jobTierOf=id=>p.jobTiers?.[id]||0,curTier=()=>jobTierOf(p.job);
+// 상단 직업칸 글자: 0차 = 직업명, 전직 후 = 'n차 직업명'. tierNames를 실제 전직명(예: '명사수')으로 바꾸면 그 이름이 나옵니다.
+function jobTitle(){let J=JOB_CONFIG[p.job];if(!J)return '직업 선택';let t=curTier(),tn=J.tierNames[t]||'';return t===0?J.name:/^\d+차 전직$/.test(tn)?t+'차 '+J.name:tn}
 for(const k of JOB_IDS)jobSprite(k,0); // 시작할 때 기본 그림 미리 확인
 
 
@@ -890,6 +892,12 @@ function navIcon(i,x,y){
  })
 }
 function avatar(x,y,z=1){
+ // 현재 직업·차수 그림을 원 안에 증명사진처럼 (가로 175%, 왼쪽 -52%, 위 2%) 잘라 넣음
+ if(p.job){let sp=jobSprite(p.job,curTier());return at(x,y,z,()=>{
+  oval(0,0,38,38,OL);oval(0,0,36,36,grad(-36,36,'#9a6a3a','#4a2c18'));oval(0,0,32,32,'#d8a85a',OL,1.2)
+  c.save();c.beginPath();c.arc(0,0,29.5,0,TAU);c.clip();let D=59,bg=c.createRadialGradient(0,-29.5+D*.35,0,0,-29.5+D*.35,D*.75);bg.addColorStop(0,'#4a3a28');bg.addColorStop(1,'#1e150e');box(-29.5,-29.5,D,D,0,bg)
+  if(sp){let w=D*1.75,h=w*sp.naturalHeight/sp.naturalWidth;c.drawImage(sp,-29.5-D*.52,-29.5+D*.02,w,h)}else jobFigure(p.job,curTier(),0,34,1.25)
+  c.restore();oval(0,0,29.5,29.5,null,OL,1.4)})}
  if(ready('avatar_mage'))return at(x,y,z,()=>{
   oval(0,0,38,38,OL);oval(0,0,36,36,grad(-36,36,'#9a6a3a','#4a2c18'));oval(0,0,32,32,'#d8a85a',OL,1.2)
   c.save();c.beginPath();c.arc(0,0,29.5,0,TAU);c.clip();drawCover(IMG.avatar_mage,-29.5,-29.5,59,59,ASSET_LAYOUT.avatar.zoom,ASSET_LAYOUT.avatar.offsetY);c.restore()
@@ -1202,7 +1210,7 @@ function topBar(){
  // 왼쪽 묶음은 화면 왼쪽 끝, 우편·설정은 오른쪽 끝에 붙이고 골드·다이아 칸은 남는 폭만큼 늘립니다
  let l=-OX,r=OX,[g0,g1,d0,d1]=hudPills();
  // 얇은 상단 바(34px). 프로필 원과 Lv 상자는 바 아래로 조금 걸쳐 내려옵니다
- poly([70+l,5,166+l,5,175+l,16,166+l,27,70+l,27],grad(5,27,'#5e4028','#3a2416'),'#b08050',1.6);fit('['+title()+']',119+l,16.5,88,12,'#fff0d0','center',900,OL,2.5)
+ poly([70+l,5,166+l,5,175+l,16,166+l,27,70+l,27],grad(5,27,'#5e4028','#3a2416'),'#b08050',1.6);fit('['+jobTitle()+']',119+l,16.5,88,12,'#fff0d0','center',900,OL,2.5)
  box(70+l,32,54,19,5,grad(32,51,'#5e4028','#3a2416'),'#b08050',1.5);txt('Lv.'+p.plv,97+l,41.8,12,'#fff0d0','center',900,OL,2.5)
  // 경험치 바: Lv 상자 바로 오른쪽부터 재화 칸 오른쪽 끝까지 (2단째 줄)
  {let x=130+l,w=d1-x,y=32.5,h=18,q=clamp(p.exp/needExp(),0,1);expShow=q<expShow-.001?q:expShow+(q-expShow)*Math.min(1,expDt*10);
@@ -1265,7 +1273,7 @@ function render(){adminFill();eqUpdate();navUpdate();
  {let th=theme(),k='bg_stage'+(th+1);if(ready(k))drawCover(IMG[k],0,-FDC,W,H+FDC);else c.drawImage(bgFor(th),0,0,W*2,(H+FDC)*2,0,-FDC,W,H+FDC)}
  mobs.slice().sort((a,b)=>a.y-b.y).forEach(monster)
  const field=fn=>{c.save();c.translate(OX,EX);fn();c.restore()},pan=a=>{c.save();c.translate(OX,EX+panOff());c.globalAlpha=a;panel();c.restore()};
- field(()=>{fortress();p.party.forEach((id,k)=>{if(id==null)return;let [x,y]=PETPOS[k],fly=k===2,b=Math.sin(clock*3+k)*(fly?4:1.5);oval(x,fly?y+30:470,fly?10:13,fly?3:4,fly?'#2b1e1630':'#2b1e1650');if(fly){c.save();c.globalAlpha=.5;oval(x,y+b,20,20,null,'#fff6c8',1.2);c.restore()}Mesh3D.pet(x,y+b,id,15)});jobOnWall();rack()})
+ field(()=>{fortress();p.party.forEach((id,k)=>{if(id==null)return;let [x,y]=PETPOS[k],fly=k===2,b=Math.sin(clock*3+k)*(fly?4:1.5);oval(x,fly?y+30:470,fly?10:13,fly?3:4,fly?'#2b1e1630':'#2b1e1650');if(fly){c.save();c.globalAlpha=.5;oval(x,y+b,20,20,null,'#fff6c8',1.2);c.restore()}Mesh3D.pet(x,y+b,id,15)});rack()})
  field(launcher);field(wallHP)
  for(let b of shots){
   let u=b.x-b.vx*.056,v=b.y-b.vy*.056
@@ -1398,7 +1406,7 @@ function charView(){
   if(etab===k)box(x-34,y-34,68,68,12,null,'#fff',1.6)
   txt(CATN[k]+(on?' Lv.'+(k==='p'?petLv(id):p.inv[k][id]):''),x,y+40,10.5,'#fff','center',900,'#1e1008',3)
  }
- fit('['+title()+'] Lv.'+p.plv+' · 공격력 '+fmt(atkTotal())+' · 발사 속도 '+Math.round(spdF()*100)+'% · 성벽 HP '+fmt(maxHP()),225,319,420,11,'#ffe9c0','center',800)
+ fit('['+jobTitle()+'] Lv.'+p.plv+' · 공격력 '+fmt(atkTotal())+' · 발사 속도 '+Math.round(spdF()*100)+'% · 성벽 HP '+fmt(maxHP()),225,319,420,11,'#ffe9c0','center',800)
  CATS.forEach((k,i)=>{let x=10+i*108,on=etab===k;box(x,330,104,24,6,grad(330,354,...(on?['#ffe7a0','#e0a848']:['#5a3a26','#3a2416'])),on?'#fff3c0':'#1e1008',on?1.6:1.2);txt(CATN[k],x+52,342.5,12.5,on?'#3a2010':'#e8d4b4','center',900)})
  if(etab==='p'){fit('출전 '+partyN()+' / 3 · 미션을 깨면 펫을 얻고, 출전한 펫은 함께 레벨업합니다',14,368,420,9.5,'#ffe9c0','left',800);return petGrid(10,380,430,66)}
  let eid=p.eq[etab];
@@ -1751,10 +1759,6 @@ function jobFigure(job,tier,x,y,s){
   for(let sg of [-1,1])oval(sg*18,6,4.5,4.5,'#ffdcbc',OL,1.2)
  })
 }
-// 전장: 장착한 직업 캐릭터를 성벽 위 새총 오른쪽에 비율 유지로 세움
-const JOB_WALL={x:322,foot:468,h:70};
-function jobOnWall(){if(!p.job)return;let t=curTier(),sp=jobSprite(p.job,t),{x,foot,h}=JOB_WALL;oval(x,foot,16,4,'#2b1e1650');
- if(sp){let w=h*sp.naturalWidth/sp.naturalHeight;c.drawImage(sp,x-w/2,foot-h,w,h)}else jobFigure(p.job,t,x,foot-h*.42,h/140)}
 function paintJob(sel,job,tier){let el=typeof sel==='string'?$(sel):sel;if(!el?.getContext)return;let prev=c,s=el.width;c=el.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,s,s);
  let sp=jobSprite(job,tier);if(sp){let k=Math.min(s*.92/sp.naturalWidth,s*.94/sp.naturalHeight),w=sp.naturalWidth*k,h=sp.naturalHeight*k;c.drawImage(sp,(s-w)/2,s*.97-h,w,h)}else jobFigure(job,tier,s/2,s*.56,s/140);c=prev}
 // ───────── 스텟 패널 (직업 / 능력치 / 해방) HTML ─────────
