@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V8.8</title>
+<title>새총 키우기 · V8.9</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -1487,7 +1487,7 @@ function pull(n,free=false,cat='s',title=null){
   if(n===10&&i===9&&res.every(o=>gi(o.id).r===0))r=1;
   let y=rand()*100,g=0;while(g<4&&(y-=GW[g])>=0)g++;
   let id=r*5+g,cur=p.inv[cat][id],note;
-  if(MERGE_CATS.includes(cat)){p.cnt[cat][id]=(p.cnt[cat][id]||0)+1;if(!cur){p.inv[cat][id]=1;note='NEW'}else note='보유 '+p.cnt[cat][id]+'/3'+(p.cnt[cat][id]>=3&&id<MERGE_TOP?' ▲':'')}
+  if(MERGE_CATS.includes(cat)){p.cnt[cat][id]=(p.cnt[cat][id]||0)+1;if(!cur){p.inv[cat][id]=1;note='NEW'}else note='보유 x'+p.cnt[cat][id]+(p.cnt[cat][id]>=3&&id<MERGE_TOP?' ▲':'')}
   else if(!cur){p.inv[cat][id]=1;note='NEW'}
   else if(cur<MAXLV[r]){p.inv[cat][id]=cur+1;note='Lv.'+(cur+1)}
   else{let gg=200*(r+1);p.gold+=gg;note='+'+gg+'G'}
@@ -1513,8 +1513,8 @@ function eqInit(){
 #equipUI *{box-sizing:border-box}
 #equipUI{overscroll-behavior-y:contain}#equipUI .handle{position:absolute;left:50%;top:1px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:#f0dcb099;z-index:4;pointer-events:none}
 #equipUI .etabs{flex-shrink:0;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;gap:1.2cqw;padding:0 2.2cqw;border-bottom:.9cqw solid #3a2212;background:linear-gradient(#0000 55%,#3a2416 55%)}
-#equipUI .etab{all:unset;box-sizing:border-box;min-width:0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:1cqw;color:#f4e6c8;font-weight:900;font-size:3.6cqw;white-space:nowrap;overflow:hidden;text-shadow:0 .3cqw 0 #2b1608,0 0 .8cqw #2b1608;background:linear-gradient(#5a3c26,#3a2416);border:.35cqw solid #1e1008;border-bottom:none;border-radius:2cqw 2cqw 0 0}
-#equipUI .etab.on,#equipUI .etab.active{color:#fff8e0;font-size:4cqw;padding-top:1.9cqw;padding-bottom:0;box-sizing:border-box;background:linear-gradient(#e6b468,#a8743c 70%,#4a2e1c)}
+#equipUI .etab{all:unset;box-sizing:border-box;min-width:0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:1cqw;color:#f4e6c8;font-weight:900;font-size:clamp(13px,3.6cqw,15px);line-height:1;transform:none;padding-top:0;white-space:nowrap;overflow:hidden;text-shadow:0 .3cqw 0 #2b1608,0 0 .8cqw #2b1608;background:linear-gradient(#5a3c26,#3a2416);border:.35cqw solid #1e1008;border-bottom:none;border-radius:2cqw 2cqw 0 0}
+#equipUI .etab.on,#equipUI .etab.active{color:#fff8e0;font-size:clamp(13px,3.6cqw,15px);line-height:1;transform:none;padding-top:1.778cqw;padding-bottom:0;box-sizing:border-box;background:linear-gradient(#e6b468,#a8743c 70%,#4a2e1c)}
 #equipUI .etab.img{background:var(--bg) center/100% 100% no-repeat;border:none}
 #equipUI .ebody{flex:1;display:flex;flex-direction:column;min-height:0;width:100%;max-width:100%;overflow-x:hidden;padding:1.6cqw 4.5% 0;background:linear-gradient(#4a2e1c,#3a2416 40%,#2e1c10)}
 #equipUI .ebody.img{background:var(--bg) center/100% 100% no-repeat}
@@ -1536,9 +1536,9 @@ function eqInit(){
 #equipUI .icw>*{width:58%;height:58%;object-fit:contain;margin:0;position:static;transform:none}
 #equipUI .slot .st,#equipUI .slot .lv,#equipUI .slot .ct{pointer-events:none;z-index:2;position:absolute;font-weight:900;line-height:1}
 #equipUI .slot .st{top:10%;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;color:#FFD84D;font-size:clamp(6.5px,1.65cqw,8.5px);letter-spacing:-1px;text-shadow:0 0 1px #2b1608,1px 1px 0 #2b1608,-1px 0 0 #2b1608}
-#equipUI .slot .lv{bottom:10%;left:11%;color:#fff;font-size:clamp(7.5px,2cqw,10px);background:#0009;border-radius:3px;padding:1px 3px}
-#equipUI .slot .ct{bottom:10%;right:11%;color:#e8dcc4;font-size:clamp(7.5px,2cqw,10px);text-shadow:0 1px 0 #000,0 0 3px #000}
-#equipUI .slot .ct.ok{color:#c8ff5a;text-shadow:0 0 4px #4a8a00,0 1px 0 #000}
+#equipUI .slot .lv{bottom:12%;left:13%;color:#fff;font-size:clamp(7.5px,2cqw,10px);background:none;border:none;border-radius:0;padding:0;text-shadow:0 1px 2px rgba(0,0,0,0.95),0 0 3px rgba(0,0,0,0.85)}
+#equipUI .slot .ct{bottom:12%;right:13%;color:#fff;font-size:clamp(7.5px,2cqw,10px);text-shadow:0 1px 2px rgba(0,0,0,0.95),0 0 3px rgba(0,0,0,0.85)}
+#equipUI .slot .ct.ok{color:#c8ff5a;text-shadow:0 1px 2px rgba(0,0,0,0.95),0 0 4px #4a8a00}
 #equipUI .slot .up{position:absolute;right:11%;bottom:24%;z-index:2;color:#c8ff5a;font-size:clamp(7px,2cqw,10px);text-shadow:0 0 4px #4a8a00;animation:bob 1s ease-in-out infinite;pointer-events:none}@keyframes bob{50%{transform:translateY(-2px)}}
 #equipUI .slot.can{box-shadow:inset 0 0 1.6cqw #c8ff5a88}
 #equipUI .slot .e,#equipUI .slot .pbd{position:absolute;left:8%;top:8%;z-index:3;color:#fff;background:#2a8a3a;border:1px solid #9affaa;border-radius:2px;padding:0 2px;font-size:clamp(6.5px,1.6cqw,8px);font-weight:900;line-height:1.2}
@@ -1554,7 +1554,7 @@ function eqInit(){
 #equipUI .pslot .plus{font-size:5cqw;line-height:1;opacity:.8}#equipUI .pslot .pn{position:absolute;left:6%;top:4%;font-size:2.2cqw;color:#fff;background:#2a8a3a;border:1px solid #9affaa;border-radius:3px;padding:0 2px;line-height:1.2;z-index:3}
 #equipUI .pslot.empty .pn{background:#5a4a3a;border-color:#a89a8a}
 #equipUI .pslot.ps{outline:.6cqw solid #fff3a0;box-shadow:0 0 1.6cqw #ffe27a}
-#equipUI .pslot .lv{position:absolute;bottom:8%;left:8%;font-size:2cqw;color:#fff;background:#0009;border-radius:3px;padding:0 2px;font-weight:900;z-index:2}
+#equipUI .pslot .lv{position:absolute;bottom:12%;left:13%;font-size:2cqw;color:#fff;font-weight:900;z-index:2;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,0.95),0 0 3px rgba(0,0,0,0.85)}
 #equipUI .pslot>.fr{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #equipUI .ebox.pet .etext{left:54%;width:23%;white-space:normal}#equipUI .ebox.pet .etext b{white-space:nowrap;font-size:3.3cqw}#equipUI .ebox.pet .etext small{font-size:2.6cqw;line-height:1.2;max-height:2.5em;overflow:hidden}
 #equipUI .slot .clm{position:absolute;left:0;right:0;bottom:9%;text-align:center;z-index:2;color:#3a2010;font-size:clamp(7.5px,2cqw,10px);font-weight:900}#equipUI .slot .clm b{background:linear-gradient(#ffe07a,#f0a020);border-radius:3px;padding:1px 4px}
@@ -1583,19 +1583,19 @@ const iconHTML=(cat,id)=>'<div class="icw">'+(cat==='s'&&imgOk(SLIMG[id])?'<img 
 const frameHTML=r=>uiOk('frame_'+FRAME_KEYS[r])?'<img class="fr" src="'+UI_ASSETS.frames[FRAME_KEYS[r]]+'" alt="">':'';
 function eqBuild(){
  let cat=etab,inv=p.inv[cat],eq=p.eq[cat],sid=eqSel>=0&&inv[eqSel]?eqSel:eq,tabs='',rows=TIERS[cat],slots='';
- for(let k of CATS){let on=k===etab,key=on?'tabActive':'tabInactive',img=uiOk(key),h=on?EQ_TABH:EQ_TABH-6,icon='';
+ for(let k of CATS){let on=k===etab,key=on?'tabActive':'tabInactive',img=uiOk(key),h=on?EQ_TABH+2:EQ_TABH-6,icon='';
   tabs+='<button class="etab'+(on?' on active':'')+(img?' img':'')+'" data-action="et:'+k+'" style="height:'+(h/W*100)+'cqw'+(img?';--bg:url('+UI_ASSETS[key]+')':'')+'">'+icon+'<span>'+CATN[k]+'</span></button>'}
  if(cat==='p')return petBuild(tabs);
  {
   for(let id=0;id<rows*5;id++){let r=Math.floor(id/5),g=id%5,lv=inv[id],rc=r===0?'#c8c0b0':RC[r],st='--rc:'+rc+';--f0:'+mixHex('#3e2818',FILL[r][0],.34)+';--f1:'+mixHex('#2e1c10',FILL[r][1],.3);
    let stars='<span class="st">'+starTxt(id)+'</span>';
-   if(lv){let full=lv>=MAXLV[r],mc=MERGE_CATS.includes(cat),n=cntOf(cat,id),can=canMerge(cat,id);slots+='<div class="slot'+(uiOk('frame_'+FRAME_KEYS[r])?' img':'')+(id===sid?' sel':'')+(can?' can':'')+'" data-action="slot:'+id+'" style="'+st+'">'+frameHTML(r)+iconHTML(cat,id)+stars+'<span class="lv">'+(full?'MAX':'Lv.'+lv)+'</span>'+(mc?'<span class="ct'+(n>=MERGE_N?' ok':'')+'">'+n+'/3</span>'+(can?'<span class="up">▲</span>':''):'')+(eq===id?'<span class="e">E</span>':'')+'</div>'}
+   if(lv){let full=lv>=MAXLV[r],mc=MERGE_CATS.includes(cat),n=cntOf(cat,id),can=canMerge(cat,id);slots+='<div class="slot'+(uiOk('frame_'+FRAME_KEYS[r])?' img':'')+(id===sid?' sel':'')+(can?' can':'')+'" data-action="slot:'+id+'" style="'+st+'">'+frameHTML(r)+iconHTML(cat,id)+stars+'<span class="lv">'+(full?'MAX':'Lv.'+lv)+'</span>'+(mc?'<span class="ct'+(n>=MERGE_N?' ok':'')+'">x'+n+'</span>'+(can?'<span class="up">▲</span>':''):'')+(eq===id?'<span class="e">E</span>':'')+'</div>'}
    else if(USE_COMBINED_LOCK_SLOT&&uiOk('slotLocked'))slots+='<div class="slot lock img" style="'+st+'"><img class="fr" src="'+UI_ASSETS.slotLocked+'" alt="">'+stars+'</div>'
    else slots+='<div class="slot lock'+(uiOk('frame_'+FRAME_KEYS[r])?' img':'')+'" style="'+st+'">'+frameHTML(r)+LOCK_SVG+stars+'</div>'
   }
   let box='';
   if(sid>=0&&inv[sid]){let {r}=gi(sid),lv=inv[sid],on=sid===eq,st=gearStat(cat,sid,lv),line2=cat==='s'?'공격력 +'+fmt(st.atk)+' · 속도 +'+st.spd+'%':gearText(cat,sid,lv);
-   box='<div class="ethumb slot'+(uiOk('frame_'+FRAME_KEYS[r])?' img':'')+'" style="--rc:'+(r===0?'#c8c0b0':RC[r])+';--f0:#3e2818;--f1:#2e1c10">'+frameHTML(r)+iconHTML(cat,sid)+'</div><div class="etext"><b>'+(on?'장착 중: ':'선택: ')+gname(cat,sid)+'<span class="stx">'+starTxt(sid)+'</span> Lv.'+lv+'</b><small>'+line2+(MERGE_CATS.includes(cat)?' · 보유 '+cntOf(cat,sid)+'/3':'')+'</small></div><button class="ebtn'+(on?'':' go')+'" data-action="ebtn">'+(on?'장착중':'장착')+'</button>'+(MERGE_CATS.includes(cat)?'<button class="emerge" data-action="emerge"'+(canMerge(cat,sid)?'':' disabled')+'>'+(sid>=MERGE_TOP?'MAX':'합성 (3→1)')+'</button>':'')}
+   box='<div class="ethumb slot'+(uiOk('frame_'+FRAME_KEYS[r])?' img':'')+'" style="--rc:'+(r===0?'#c8c0b0':RC[r])+';--f0:#3e2818;--f1:#2e1c10">'+frameHTML(r)+iconHTML(cat,sid)+'</div><div class="etext"><b>'+(on?'장착 중: ':'선택: ')+gname(cat,sid)+'<span class="stx">'+starTxt(sid)+'</span> Lv.'+lv+'</b><small>'+line2+(MERGE_CATS.includes(cat)?' · 보유 x'+cntOf(cat,sid):'')+'</small></div><button class="ebtn'+(on?'':' go')+'" data-action="ebtn">'+(on?'장착중':'장착')+'</button>'+(MERGE_CATS.includes(cat)?'<button class="emerge" data-action="emerge"'+(canMerge(cat,sid)?'':' disabled')+'>'+(sid>=MERGE_TOP?'MAX':'합성 (3→1)')+'</button>':'')}
   else box='<div class="etext"><b>장착 중: 없음</b><small>보유한 장비를 눌러 장착하세요</small></div>';
   let bimg=uiOk('boxEquipped'),pimg=uiOk('panelParchment');
   eqUI.innerHTML='<i class="handle"></i><div class="etabs">'+tabs+'</div><div class="ebody'+(pimg?' img':'')+'"'+(pimg?' style="--bg:url('+UI_ASSETS.panelParchment+')"':'')+'><div class="ebox'+(bimg?' img':'')+'"'+(bimg?' style="--bg:url('+UI_ASSETS.boxEquipped+')"':'')+'>'+box+'</div>'+(MERGE_CATS.includes(cat)?(m=>'<div class="mbar"><span>같은 장비 3개 → 다음 단계 1개'+(m?' · 합성 가능 '+m+'종':'')+'</span><button data-action="mergeall"'+(m?'':' disabled')+'>일괄 합성'+(m?'<span class="bd">'+m+'</span>':'')+'</button></div>')(mergeable(cat)):'')+'<div class="egrid">'+slots+'</div></div>'
