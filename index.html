@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V8.7</title>
+<title>새총 키우기 · V8.8</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#1a120c;height:100vh;height:100dvh;display:grid;place-items:center;font-family:system-ui,"Noto Sans KR",sans-serif;color:#3a2416}
+html,body{overscroll-behavior:none}body{margin:0;background:#1a120c;height:100vh;height:100dvh;display:grid;place-items:center;font-family:system-ui,"Noto Sans KR",sans-serif;color:#3a2416}
 main{--arn:.5625;width:min(100vw,calc(100vh*var(--arn)));width:min(100vw,calc(100dvh*var(--arn)));aspect-ratio:var(--arn);position:relative;overflow:hidden;container-type:inline-size;box-shadow:0 0 80px #0007}
 canvas{width:100%;height:100%;display:block;cursor:crosshair}
 button{font:inherit;font-weight:800;border:none;color:#3a2416;cursor:pointer;background:linear-gradient(#f6ecd8,#d8c4a0);border-radius:3cqw;padding:2.4cqw 3.4cqw;transition:transform .15s;box-shadow:inset 0 -.6cqw 0 #0002}
@@ -450,7 +450,20 @@ const PX=225,PY=505,MAXPULL=101,MIN_PULL=13,wallY=443,WALL=440;
 let FD=0,rise=0;
 // FD는 화면(카메라) 이동만 담당: 배경·적·성벽·새총·탄환이 함께 움직이고, 물리 좌표는 그대로입니다
 const SX=()=>PX+OX,SY=()=>PY+EX,GY=()=>wallY+EX,fieldK=()=>(GY()-150)/293;
-function easeField(dt){globeEase(dt);rise=Math.max(0,rise-dt*5);let t=opened?(view==='stat'&&!charOpen?-STATUP:0):FDC;FD+=(t-FD)*Math.min(1,dt*9);if(Math.abs(t-FD)<.3)FD=t}
+// ───────── 패널 위쪽을 아래로 끌어 닫기 (스와이프-투-클로즈) ─────────
+// 감지: 패널 헤더(탭 바·제목 줄)에서 시작해 아래로 12px 이상, 세로 이동이 가로보다 클 때. 80px 또는 패널 높이 20% 이상이거나 빠르게 튕기면 닫힘, 아니면 제자리로.
+const SWIPE={start:12,close:80,closeK:.2,flick:30,flickV:.45};
+let swipe={y:0,mode:'idle'};
+const panelH=()=>NAVTOP+8-panelTopV(),panOff=()=>Math.max((NAVTOP+8-panelTopV())*Math.max(FD/FDC,rise*rise),swipe.y);
+const swipeZone=y=>opened&&!charOpen&&!stageSel&&(tall()?y>=panelTopV()-12&&y<=panelTopV()+34:y>=panelTop()-2&&y<=panelTop()+12);
+function swipeMove(dx,dy){if(swipe.mode!=='drag'){if(dy>SWIPE.start&&dy>Math.abs(dx))swipe.mode='drag';else return false}swipe.y=Math.max(0,dy);return true}
+function swipeEnd(dy,ms){if(swipe.mode!=='drag')return false;let h=panelH();if(dy>=SWIPE.close||dy>=h*SWIPE.closeK||(dy>=SWIPE.flick&&dy/Math.max(1,ms)>SWIPE.flickV))swipe.mode='close';else swipe.mode='back';return true}
+function swipeTick(dt){
+ if(swipe.mode==='close'){let h=panelH();swipe.y+=h/.22*dt;if(swipe.y>=h){swipe.y=h;opened=false;swipe.mode='hold';beep(420,300,.08)}}
+ else if(swipe.mode==='back'){swipe.y*=Math.exp(-dt*16);if(swipe.y<.5){swipe.y=0;swipe.mode='idle'}}
+ else if(swipe.mode==='hold'){if(opened||(NAVTOP+8-panelTopV())*Math.max(FD/FDC,rise*rise)>=swipe.y-1){swipe.y=0;swipe.mode='idle'}}
+}
+function easeField(dt){globeEase(dt);swipeTick(dt);rise=Math.max(0,rise-dt*5);let t=opened?(view==='stat'&&!charOpen?-STATUP:0):FDC;FD+=(t-FD)*Math.min(1,dt*9);if(Math.abs(t-FD)<.3)FD=t}
 let mobs=[],shots=[],pshots=[],meteors=[],fx=[],cd=[0,0,0,0,0],armed=[false,false],drag=null,shake=0,snap=0,clock=0,started=false,notice;
 let wave=1,waveSize=1,queue=[],spawnT=0,waveT=0,freezeT=0,petT=[],fever=0,boost=0,nextShot=0,trainT=0;
 let bossWarn=0,mode='stage',dTime=0,dGain=0,dDamage=0,dMax=1,bannerFx=null;
@@ -1026,6 +1039,7 @@ function panel(){
  if(!opened&&FD>=FDC-.5)return;
  let t=panelTopV(),L=PL(),Rr=PR(),y0=scrollTop(),bt=view==='equip'?t+28:t;
  box(-OX,bt,W,NAVTOP+2-bt,0,grad(bt,NAVTOP,'#4a2e1c','#3a2416','#2e1c10'));line([-OX,bt+1,W-OX,bt+1],OL,2.4);line([-OX,bt+3.2,W-OX,bt+3.2],'#a0744a',1.6)
+ if(!(view==='equip'&&DOMUI)){let hy=tall()?t-7:t+2;box(207,hy,36,4,2,'#f0dcb099')}
  if(view==='equip'&&!DOMUI){uiImg('panelParchment',-OX,bt,W,NAVTOP+2-bt);equipHead(L,Rr,t)}
  if(view==='skill')skillTree(L,Rr,t)
  if(view==='shop')shopPanel(L,Rr,t)
@@ -1199,7 +1213,7 @@ function render(){adminFill();eqUpdate();
  c.save();c.translate(0,FD)
  {let th=theme(),k='bg_stage'+(th+1);if(ready(k))drawCover(IMG[k],0,-FDC,W,H+FDC);else c.drawImage(bgFor(th),0,0,W*2,(H+FDC)*2,0,-FDC,W,H+FDC)}
  mobs.slice().sort((a,b)=>a.y-b.y).forEach(monster)
- const field=fn=>{c.save();c.translate(OX,EX);fn();c.restore()},pan=a=>{c.save();c.translate(OX,EX+(NAVTOP+8-panelTopV())*Math.max(FD/FDC,rise*rise));c.globalAlpha=a;panel();c.restore()};
+ const field=fn=>{c.save();c.translate(OX,EX);fn();c.restore()},pan=a=>{c.save();c.translate(OX,EX+panOff());c.globalAlpha=a;panel();c.restore()};
  field(()=>{fortress();p.party.forEach((id,k)=>{if(id==null)return;let [x,y]=PETPOS[k],fly=k===2,b=Math.sin(clock*3+k)*(fly?4:1.5);oval(x,fly?y+30:470,fly?10:13,fly?3:4,fly?'#2b1e1630':'#2b1e1650');if(fly){c.save();c.globalAlpha=.5;oval(x,y+b,20,20,null,'#fff6c8',1.2);c.restore()}Mesh3D.pet(x,y+b,id,15)});rack()})
  field(launcher);field(wallHP)
  for(let b of shots){
@@ -1497,6 +1511,7 @@ function eqInit(){
  if(!DOMUI||eqUI)return;
  const css=`#equipUI{position:absolute;left:0;width:100%;max-width:100%;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;overflow-x:hidden;z-index:2;font-family:inherit}
 #equipUI *{box-sizing:border-box}
+#equipUI{overscroll-behavior-y:contain}#equipUI .handle{position:absolute;left:50%;top:1px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:#f0dcb099;z-index:4;pointer-events:none}
 #equipUI .etabs{flex-shrink:0;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;gap:1.2cqw;padding:0 2.2cqw;border-bottom:.9cqw solid #3a2212;background:linear-gradient(#0000 55%,#3a2416 55%)}
 #equipUI .etab{all:unset;box-sizing:border-box;min-width:0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:1cqw;color:#f4e6c8;font-weight:900;font-size:3.6cqw;white-space:nowrap;overflow:hidden;text-shadow:0 .3cqw 0 #2b1608,0 0 .8cqw #2b1608;background:linear-gradient(#5a3c26,#3a2416);border:.35cqw solid #1e1008;border-bottom:none;border-radius:2cqw 2cqw 0 0}
 #equipUI .etab.on,#equipUI .etab.active{color:#fff8e0;font-size:4cqw;padding-top:1.9cqw;padding-bottom:0;box-sizing:border-box;background:linear-gradient(#e6b468,#a8743c 70%,#4a2e1c)}
@@ -1553,6 +1568,15 @@ function eqInit(){
 #equipUI .ethumb .icw>*{width:76%;height:76%}`;
  document.head.insertAdjacentHTML('beforeend','<style>'+css+'</style>');
  modal.insertAdjacentHTML('beforebegin','<div id="equipUI" hidden></div>');eqUI=$('#equipUI');
+ // 탭 바에서 시작한 드래그로 패널 닫기 (터치·마우스 공통: Pointer Events + 터치 새로고침 방지)
+ let st=null,eatClick=false;
+ const pos=e=>[e.clientX,e.clientY],k=()=>{let r=canvas.getBoundingClientRect();return H/r.height};
+ eqUI.addEventListener('pointerdown',e=>{if(!e.target.closest?.('.etabs'))return;st={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};e.stopPropagation()});
+ window.addEventListener('pointermove',e=>{if(!st||e.pointerId!==st.id)return;let s2=k(),dx=(e.clientX-st.x)*s2,dy=(e.clientY-st.y)*s2;if(swipeMove(dx,dy)){e.preventDefault();e.stopPropagation()}},{passive:false});
+ const up=e=>{if(!st||e.pointerId!==st.id)return;let dy=(e.clientY-st.y)*k(),done=swipeEnd(Math.max(0,dy),performance.now()-st.t);if(done){eatClick=true;setTimeout(()=>eatClick=false,400);e.stopPropagation()}st=null};
+ window.addEventListener('pointerup',up);window.addEventListener('pointercancel',e=>{if(st&&e.pointerId===st.id){swipeEnd(0,1);st=null}});
+ eqUI.addEventListener('touchmove',e=>{if(swipe.mode==='drag')e.preventDefault()},{passive:false});
+ eqUI.addEventListener('click',e=>{if(eatClick){eatClick=false;e.stopPropagation();e.preventDefault()}},true);
 }
 function paintCanvasIcon(el,cat,id){if(!el?.getContext)return;let prev=c,s=el.width;c=el.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,s,s);itemIcon(cat,id,s/2,s/2,s*(cat==='p'?.5:.34));c=prev}
 const iconHTML=(cat,id)=>'<div class="icw">'+(cat==='s'&&imgOk(SLIMG[id])?'<img src="'+SLING_PATH(id+1)+'" alt="">':'<canvas width="96" height="96" data-ic="'+cat+':'+id+'"></canvas>')+'</div>';
@@ -1574,7 +1598,7 @@ function eqBuild(){
    box='<div class="ethumb slot'+(uiOk('frame_'+FRAME_KEYS[r])?' img':'')+'" style="--rc:'+(r===0?'#c8c0b0':RC[r])+';--f0:#3e2818;--f1:#2e1c10">'+frameHTML(r)+iconHTML(cat,sid)+'</div><div class="etext"><b>'+(on?'장착 중: ':'선택: ')+gname(cat,sid)+'<span class="stx">'+starTxt(sid)+'</span> Lv.'+lv+'</b><small>'+line2+(MERGE_CATS.includes(cat)?' · 보유 '+cntOf(cat,sid)+'/3':'')+'</small></div><button class="ebtn'+(on?'':' go')+'" data-action="ebtn">'+(on?'장착중':'장착')+'</button>'+(MERGE_CATS.includes(cat)?'<button class="emerge" data-action="emerge"'+(canMerge(cat,sid)?'':' disabled')+'>'+(sid>=MERGE_TOP?'MAX':'합성 (3→1)')+'</button>':'')}
   else box='<div class="etext"><b>장착 중: 없음</b><small>보유한 장비를 눌러 장착하세요</small></div>';
   let bimg=uiOk('boxEquipped'),pimg=uiOk('panelParchment');
-  eqUI.innerHTML='<div class="etabs">'+tabs+'</div><div class="ebody'+(pimg?' img':'')+'"'+(pimg?' style="--bg:url('+UI_ASSETS.panelParchment+')"':'')+'><div class="ebox'+(bimg?' img':'')+'"'+(bimg?' style="--bg:url('+UI_ASSETS.boxEquipped+')"':'')+'>'+box+'</div>'+(MERGE_CATS.includes(cat)?(m=>'<div class="mbar"><span>같은 장비 3개 → 다음 단계 1개'+(m?' · 합성 가능 '+m+'종':'')+'</span><button data-action="mergeall"'+(m?'':' disabled')+'>일괄 합성'+(m?'<span class="bd">'+m+'</span>':'')+'</button></div>')(mergeable(cat)):'')+'<div class="egrid">'+slots+'</div></div>'
+  eqUI.innerHTML='<i class="handle"></i><div class="etabs">'+tabs+'</div><div class="ebody'+(pimg?' img':'')+'"'+(pimg?' style="--bg:url('+UI_ASSETS.panelParchment+')"':'')+'><div class="ebox'+(bimg?' img':'')+'"'+(bimg?' style="--bg:url('+UI_ASSETS.boxEquipped+')"':'')+'>'+box+'</div>'+(MERGE_CATS.includes(cat)?(m=>'<div class="mbar"><span>같은 장비 3개 → 다음 단계 1개'+(m?' · 합성 가능 '+m+'종':'')+'</span><button data-action="mergeall"'+(m?'':' disabled')+'>일괄 합성'+(m?'<span class="bd">'+m+'</span>':'')+'</button></div>')(mergeable(cat)):'')+'<div class="egrid">'+slots+'</div></div>'
  }
  eqPaint()
 }
@@ -1582,7 +1606,7 @@ function eqPaint(){eqUI.querySelectorAll('canvas[data-ic]').forEach(el=>{let [k,
 }
 function eqUpdate(){
  if(!DOMUI)return;eqInit();
- let off=(NAVTOP+8-panelTopV())*Math.max(FD/FDC,rise*rise),top=panelTopV()+EX+off,bot=NAVTOP+EX,show=view==='equip'&&opened&&!charOpen&&!stageSel&&top<bot-4;
+ let off=panOff(),top=panelTopV()+EX+off,bot=NAVTOP+EX,show=view==='equip'&&opened&&!charOpen&&!stageSel&&top<bot-4;
  eqUI.hidden=!show;if(!show)return
  let s=eqUI.style;s.top=(top/H*100)+'%';s.height=(Math.max(0,bot-top)/H*100)+'%';s.opacity=drag?.mode==='pull'?.35:1
  let sig=JSON.stringify([etab,p.inv[etab],p.cnt?.[etab],p.eq[etab],p.eq,etab==='p'?[p.party,p.pets,petSel,petSlotSel,PETS.map((_,i)=>msDone(i)),PETS.map((_,i)=>msNow(i))]:0,eqSel,FRAME_KEYS.map(k=>uiOk('frame_'+k)),['tabActive','tabInactive','boxEquipped','panelParchment','slotLocked'].map(uiOk),SLIMG.map(imgOk),W]);
@@ -1605,7 +1629,7 @@ function petBuild(tabs){
   else if(msDone(i))grid+='<div class="slot claim'+img+sl+'" data-action="pet:'+i+'" style="'+st+'">'+fr(i)+ic(i)+'<span class="clm"><b>받기!</b></span></div>'
   else grid+='<div class="slot lock'+img+sl+'" data-action="pet:'+i+'" style="'+st+'">'+fr(i)+LOCK_SVG+'<span class="pg">'+fmt(msNow(i))+'/'+fmt(MS[i][2])+'</span></div>'}
  let bimg=uiOk('boxEquipped'),pimg=uiOk('panelParchment');
- eqUI.innerHTML='<div class="etabs">'+tabs+'</div><div class="ebody'+(pimg?' img':'')+'"'+(pimg?' style="--bg:url('+UI_ASSETS.panelParchment+')"':'')+'><div class="ebox pet'+(bimg?' img':'')+'"'+(bimg?' style="--bg:url('+UI_ASSETS.boxEquipped+')"':'')+'>'+slots+'<div class="etext"><b>'+head+'</b><small>'+sub+'</small></div>'+bt+info+'</div><div class="mbar"><span>장착 '+partyN()+'/3 · 총 펫 공격력 '+sum+'%</span><span>보유 '+Object.keys(p.pets).length+'/20</span></div><div class="egrid">'+grid+'</div></div>'
+ eqUI.innerHTML='<i class="handle"></i><div class="etabs">'+tabs+'</div><div class="ebody'+(pimg?' img':'')+'"'+(pimg?' style="--bg:url('+UI_ASSETS.panelParchment+')"':'')+'><div class="ebox pet'+(bimg?' img':'')+'"'+(bimg?' style="--bg:url('+UI_ASSETS.boxEquipped+')"':'')+'>'+slots+'<div class="etext"><b>'+head+'</b><small>'+sub+'</small></div>'+bt+info+'</div><div class="mbar"><span>장착 '+partyN()+'/3 · 총 펫 공격력 '+sum+'%</span><span>보유 '+Object.keys(p.pets).length+'/20</span></div><div class="egrid">'+grid+'</div></div>'
  eqPaint()
 }
 function eqAction(a){
@@ -1717,7 +1741,8 @@ canvas.onpointerdown=e=>{
  if(x>=332&&x<=400&&sy>=82-BUP&&sy<130-BUP){if(sy<106-BUP){if(!p.admin)return;auto=!auto;nextShot=0;return toast(auto?'[ADMIN] 자동사냥 ON':'[ADMIN] 자동사냥 OFF')}fast=!fast;return}
  if(paused&&!(opened&&y>=panelTop()-6&&x>=PL()-10&&x<=PR()+10))return setPause(false)
  if(!tallOpen()){let L=skillList();for(let k=0;k<L.length;k++){let [u,v]=skillPos(k);if(dist(x-u,sy-v)<20)return useSkill(L[k].slot)}}
- if(opened&&y>=panelTop()-(view==='equip'?6:0)&&x>=PL()-10&&x<=PR()+10){if(view==='dungeon'||view==='skill'||view==='shop'||y<scrollTop())return panelTap(x,y);drag={mode:'scroll',sy0:sy,sc0:pScroll[view]||0,x,y,moved:false}}
+ if(swipeZone(y)&&x>=PL()-10&&x<=PR()+10&&!(view==='equip'&&DOMUI)&&(tall()||(dist(x-PX,y-FD-PY)>=46&&!(x>=60&&x<=164&&y-FD>=490&&y-FD<=544)))){drag={mode:'swipe',x,y,sx,sy,t0:performance.now()}}
+ else if(opened&&y>=panelTop()-(view==='equip'?6:0)&&x>=PL()-10&&x<=PR()+10){if(view==='dungeon'||view==='skill'||view==='shop'||y<scrollTop())return panelTap(x,y);drag={mode:'scroll',sy0:sy,sc0:pScroll[view]||0,x,y,moved:false}}
  else if(dist(x-PX,y-FD-PY)<46)drag={mode:'pull',dx:0,dy:0,len:0,x:sx,y:sy}
  else if(x>=66&&x<=158&&y-FD>=494&&y-FD<=540){
   let i=clamp(Math.floor((x-68)/29),0,2),id=rackIds()[i];if(id==null)return toast('상점 뽑기로 탄환을 획득하세요')
@@ -1729,6 +1754,7 @@ canvas.onpointermove=e=>{
  if(!drag||drag.pointer!==e.pointerId)return;
  let [x,y]=point(e),d=drag;
  if(d.mode==='load'){d.x=x-OX;d.y=y-EX-FD;return}
+ if(d.mode==='swipe'){swipeMove(x-d.sx,y-d.sy);return}
  if(d.mode==='scroll'){let dy=y-d.sy0;if(Math.abs(dy)>7)d.moved=true;if(d.moved)pScroll[view]=clamp(d.sc0-dy,0,panelMax());return}
  let dy=Math.max(0,y-d.y),dx=clamp(x-d.x,-dy*3,dy*3),len=dist(dx,dy),scale=Math.min(1,MAXPULL/(len||1));
  if(Math.floor(d.len/14)!==Math.floor(len*scale/14))beep(140+d.len*3,210+d.len*3,.09,'triangle')
@@ -1737,7 +1763,8 @@ canvas.onpointermove=e=>{
 canvas.onpointerup=e=>{
  if(!drag||drag.pointer!==e.pointerId)return;
  canvas.onpointermove(e);let d=drag;drag=null;
- if(d.mode==='pull')fire(d)
+ if(d.mode==='swipe'){if(!swipeEnd(Math.max(0,point(e)[1]-d.sy),performance.now()-d.t0))panelTap(d.x,d.y)}
+ else if(d.mode==='pull')fire(d)
  else if(d.mode==='scroll'){if(!d.moved)panelTap(d.x,d.y)}
  else if(dist(d.x-PX,d.y-PY)<47){p.eq.a=d.id;snap=.32;burst(PX,PY,'#ffdf58');beep(530,1040,.15);beep(840,1320,.15,'sine',.06,.08);save();toast(gname('a',d.id)+' 장착')}
  else toast('새총 가운데 주머니에 놓으세요')
