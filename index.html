@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V9.10</title>
+<title>새총 키우기 · V9.10.2</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -548,12 +548,13 @@ const E={r:[0,22,26,24,28,53,22,52],hp:[0,40,70,85,110,1100,1,1],dmg:[0,20,28,30
 
 // ───────── 저장 (V1~V4와 같은 키, V5로 이전) ─────────
 const key='slingForestV1';
-const initial=()=>({v:13,job:null,jobTiers:{sniper:0,bomber:0,shotgun:0},cnt:{s:{0:1},a:{0:1}},gold:100,gems:0,tk:{s:3,a:3,w:3},ads:{s:3,a:3,w:3},pets:{},party:[null,null,null],ms:{kills:0,boss:0,clears:0,ups:0,dun:0,ads:0},exp:0,plv:1,st:Object.fromEntries(STAT_IDS.map(k=>[k,0])),inv:{s:{0:1},a:{0:1},p:{},w:{0:1}},eq:{s:0,a:0,p:-1,w:0},sk:[0,0,0,0,0,0,0,0],slots:[0,1,2],hp:800,chap:1,sub:1,maxI:0,mute:false,ratio:'auto',vol:.7,lang:'ko',mail:[{t:'새총 키우기 V5에 오신 것을 환영합니다',gems:300,tickets:2}],day:'',keys:{g:2,c:2,x:2,w:2},best:{g:0,c:0,x:0,w:0},draws:0});
+const DEFAULT_JOB='sniper'; // 처음 시작 시 기본 직업 (저격수 고정)
+const initial=()=>({v:13,job:DEFAULT_JOB,jobTiers:{sniper:0,bomber:0,shotgun:0},cnt:{s:{0:1},a:{0:1}},gold:100,gems:0,tk:{s:3,a:3,w:3},ads:{s:3,a:3,w:3},pets:{},party:[null,null,null],ms:{kills:0,boss:0,clears:0,ups:0,dun:0,ads:0},exp:0,plv:1,st:Object.fromEntries(STAT_IDS.map(k=>[k,0])),inv:{s:{0:1},a:{0:1},p:{},w:{0:1}},eq:{s:0,a:0,p:-1,w:0},sk:[0,0,0,0,0,0,0,0],slots:[0,1,2],hp:800,chap:1,sub:1,maxI:0,mute:false,ratio:'auto',vol:.7,lang:'ko',mail:[{t:'새총 키우기 V5에 오신 것을 환영합니다',gems:300,tickets:2}],day:'',keys:{g:2,c:2,x:2,w:2},best:{g:0,c:0,x:0,w:0},draws:0});
 function petMig(n,o){
  let t=o.tickets??3;n.tk=Object.assign({s:t,a:t,w:t},o.tk);n.ads=Object.assign({s:3,a:3,w:3},o.ads);n.ms=Object.assign({kills:0,boss:0,clears:0,ups:0,dun:0,ads:0},o.ms);delete n.tickets
  n.pets={};if(o.pets)for(let k in o.pets)n.pets[k]={lv:o.pets[k].lv||1,xp:o.pets[k].xp||0};else for(let k in o.inv?.p||{})n.pets[k]={lv:Math.max(1,o.inv.p[k]|0),xp:0}
  if(o.chap>=1){n.chap=o.chap|0;n.sub=clamp(o.sub|0||1,1,SUBS)}else{let t=2*(((o.loop||1)-1)*5+clamp(o.stage||1,1,5)-1);n.chap=Math.floor(t/SUBS)+1;n.sub=t%SUBS+1}delete n.stage;delete n.loop;n.maxI=Math.max(o.maxI|0,(n.chap-1)*SUBS+n.sub-1);
- {let src=Array.isArray(o.equippedPets)?o.equippedPets:Array.isArray(o.party)?o.party:o.equippedPet!=null?[o.equippedPet]:o.eq?.p>=0?[o.eq.p]:[];n.party=[0,1,2].map(i=>src[i]!=null&&n.pets[src[i]]?src[i]:null);n.party=n.party.map((v,i)=>v!=null&&n.party.indexOf(v)!==i?null:v)}n.inv.p={};n.eq.p=-1;n.v=13;statMig(n,o);n.job=JOB_CONFIG[o.job]?o.job:null;n.jobTiers={};for(const k of JOB_IDS)n.jobTiers[k]=Math.max(0,o.jobTiers?.[k]|0);if(n.job&&o.jobTier&&!o.jobTiers)n.jobTiers[n.job]=o.jobTier|0;delete n.jobTier;n.cnt={};for(let k of MERGE_CATS){n.cnt[k]={};for(let id in n.inv[k])n.cnt[k][id]=Math.max(0,o.cnt?.[k]?.[id]??1)}
+ {let src=Array.isArray(o.equippedPets)?o.equippedPets:Array.isArray(o.party)?o.party:o.equippedPet!=null?[o.equippedPet]:o.eq?.p>=0?[o.eq.p]:[];n.party=[0,1,2].map(i=>src[i]!=null&&n.pets[src[i]]?src[i]:null);n.party=n.party.map((v,i)=>v!=null&&n.party.indexOf(v)!==i?null:v)}n.inv.p={};n.eq.p=-1;n.v=13;statMig(n,o);n.job=JOB_CONFIG[o.job]?o.job:DEFAULT_JOB;n.jobTiers={};for(const k of JOB_IDS)n.jobTiers[k]=Math.max(0,o.jobTiers?.[k]|0);if(n.job&&o.jobTier&&!o.jobTiers)n.jobTiers[n.job]=o.jobTier|0;delete n.jobTier;n.cnt={};for(let k of MERGE_CATS){n.cnt[k]={};for(let id in n.inv[k])n.cnt[k][id]=Math.max(0,o.cnt?.[k]?.[id]??1)}
 }
 function migrate(o){
  let n=initial();
@@ -2003,9 +2004,10 @@ function paintIcon(sel,cat,id){let el=$(sel);if(!el?.getContext)return;let prev=
 const chipH=(r,t)=>'<span class="chip" style="--rc:'+RC[r]+';color:'+([0,3,5].includes(r)?'#3a2416':'#fff')+(r===5?';box-shadow:0 0 2cqw #ffd86a':'')+'">'+t+'</span>';
 const btn=(t,a,off=false,cls='')=>'<button class="'+(cls==='gold'?'gold game-btn-primary':cls||'game-btn-secondary')+'" data-action="'+a+'" '+(off?'disabled':'')+'>'+t+'</button>';
 // 공통 팝업 프레임 (V9.8): 새 팝업은 gameModal()이나 dialog()만 쓰면 원목·양피지 디자인이 자동 적용
+let modalOpenedAt=0,backdropDown=false;
 const GM_CORNERS='<i class="gm-c tl"></i><i class="gm-c tr"></i><i class="gm-c bl"></i><i class="gm-c br"></i>';
 function gameModal(title,body,foot='',{cls='',dismiss='close'}={}){drag=null;
- if(modal.classList)modal.className='game-modal-backdrop';if(modal.dataset){modal.dataset.dismiss=dismiss||'';modal.dataset.soft=''}
+ if(modal.classList)modal.className='game-modal-backdrop';if(modal.dataset){modal.dataset.dismiss=dismiss||'';modal.dataset.soft=''}modalOpenedAt=typeof performance!=='undefined'?performance.now():0;backdropDown=false;
  modal.innerHTML='<section class="game-modal '+cls+'">'+GM_CORNERS+'<h2 class="game-modal-title">'+title+'</h2>'+(dismiss?'<button class="game-modal-close" data-action="'+dismiss+'" aria-label="닫기">✕</button>':'')+'<div class="game-modal-body">'+body+'</div>'+(foot?'<div class="game-modal-foot">'+foot+'</div>':'')+'</section>';modal.hidden=false}
 function dialog(title,msg,buttons){gameModal(title,msg,buttons,{dismiss:/data-action="adCancel"/.test(buttons)?'adCancel':'close'})}
 function openItem(cat,id){
@@ -2043,7 +2045,10 @@ function settings(page){
  if(page==='ratio')return dialog('화면 비율','<div class="opts">'+RATIOS.map(([k,n])=>btn(n,'ratio:'+k,false,(p.ratio||'auto')===k?'gold':'')).join('')+'</div><div class="sub">현재 화면: '+LAYOUTS[layoutKey][0]+((p.ratio||'auto')==='auto'?' (자동 맞춤)':'')+'<br>자동은 기기 화면에 가장 가까운 비율을 고릅니다.</div>',back)
  dialog('설정','<div class="menu">'+btn('음량<span>'+volName()+' ›</span>','set:sound')+btn('언어<span>'+(LANGS.find(o=>o[0]===(p.lang||'ko'))[1])+' ›</span>','set:lang')+btn('화면 비율<span>'+ratioName()+' ›</span>','set:ratio')+btn('관리자 모드<span>'+(p.admin?'ON':'OFF')+' ›</span>','set:admin',false,p.admin?'gold':'')+WebFS.row()+'</div>'+btn('데이터 초기화','wipe',false,'link')+(storage?'':'<div class="sub">저장소를 쓸 수 없어 현재 세션만 유지됩니다.</div>'),btn('닫기','close',false,'gold'))
 }
-document.addEventListener('click',ev=>{if(ev.target===modal){let d=modal.dataset?.dismiss;if(d)action(d);return}action((ev.target?.closest?.('[data-action]')||ev.target)?.dataset?.action)})
+// 바깥(어두운 배경) 닫기: 누르기 시작한 곳도 배경이고, 팝업이 뜬 지 0.35초가 지났을 때만
+// (모바일에서 팝업을 연 그 터치의 click 이 새로 뜬 배경에 떨어져 바로 닫히던 문제 방지)
+if(modal.addEventListener)modal.addEventListener('pointerdown',ev=>{backdropDown=ev.target===modal},true);
+document.addEventListener('click',ev=>{if(ev.target===modal){let d=modal.dataset?.dismiss,ok=backdropDown&&performance.now()-(modalOpenedAt||0)>350;backdropDown=false;if(d&&ok)action(d);return}action((ev.target?.closest?.('[data-action]')||ev.target)?.dataset?.action)})
 function action(a){if(!a)return;if(WebFS.action(a))return;if(eqAction(a))return;
  if(a==='close')modal.hidden=true
  else if(a==='shop'){modal.hidden=true;if(sel&&GCATS.includes(sel.cat))shopTab='g';shop(true)}
