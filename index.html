@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V9.3</title>
+<title>새총 키우기 · V9.4</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -10,14 +10,14 @@ canvas{width:100%;height:100%;display:block;cursor:crosshair}
 button{font:inherit;font-weight:800;border:none;color:#3a2416;cursor:pointer;background:linear-gradient(#f6ecd8,#d8c4a0);border-radius:3cqw;padding:2.4cqw 3.4cqw;transition:transform .15s;box-shadow:inset 0 -.6cqw 0 #0002}
 button:active{transform:scale(.96)}button:disabled{background:#d9d2c6!important;color:#9a8e80!important;cursor:default}
 .gold{background:linear-gradient(#ffe07a,#f0a020);color:#3a2010}
-#modal{position:absolute;inset:0;display:grid;place-items:center;background:#1a0e0699;font-size:3.5cqw;text-align:center;backdrop-filter:blur(4px)}
+#modal{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:#1a0e0699;font-size:3.5cqw;text-align:center;backdrop-filter:blur(4px)}
 [hidden]{display:none!important}
 section .menu button{display:flex;justify-content:space-between;align-items:center;width:100%;margin:2.2cqw 0 0;padding:3.6cqw 5cqw;font-size:4.4cqw}section .menu button span{font-weight:700;color:#7a5a3a;font-size:3.6cqw}section .opts button{width:30%;margin:2cqw 1%;padding:3.4cqw 0;font-size:4cqw}section .sub{font-size:3.1cqw;color:#8a6a4a;margin-top:2cqw}section .link{background:none;box-shadow:none;color:#9a6a4a;text-decoration:underline;font-size:3.1cqw;padding:1cqw;margin-top:3cqw}
 section{display:flex;flex-direction:column;background:linear-gradient(#fff8ea,#f3e4c8);border:.8cqw solid #7a5232;border-radius:6cqw;width:88%;max-height:90%;overflow:hidden;padding:5cqw 4cqw;line-height:1.75;color:#5a4030;animation:up .22s ease-out}
 section .body{overflow:auto;min-height:0;flex:1 1 auto}section .foot{flex:none;border-top:.4cqw solid #d8b88a;margin-top:2cqw;padding-top:1cqw}
 .ratio button{padding:1.6cqw 2.4cqw;margin:1.2cqw .5cqw 0;font-size:3.1cqw}
 h2{margin:0 0 2.5cqw;color:#3a2010;font-size:5cqw}section button{margin:3.5cqw .8cqw 0}
-#toast{position:absolute;top:21%;left:50%;transform:translateX(-50%);background:#2a1808ee;color:#fff4d8;white-space:nowrap;font-size:3.4cqw;font-weight:700;border:.4cqw solid #c8955a;border-radius:5cqw;padding:2cqw 4cqw;pointer-events:none}
+#toast{position:absolute;z-index:11;top:21%;left:50%;transform:translateX(-50%);background:#2a1808ee;color:#fff4d8;white-space:nowrap;font-size:3.4cqw;font-weight:700;border:.4cqw solid #c8955a;border-radius:5cqw;padding:2cqw 4cqw;pointer-events:none}
 #toast:empty{display:none}
 .card{margin:1cqw auto 3cqw;width:70%;background:linear-gradient(145deg,#fff3d6,#f0dcb4);border:.6cqw solid var(--rc,#a07a52);border-radius:5cqw;animation:flip .48s ease-out;padding:3cqw}
 .card h2{margin:1cqw 0;font-size:4.6cqw}
@@ -113,7 +113,10 @@ const UI_ASSETS={
  boxEquipped:`${IMAGE_DIR}box_equipped.png`,       // 장착 정보 박스 (갈색 나무 박스)
  btnGreen:`${IMAGE_DIR}btn_green.png`,             // (선택) 'E 장착중' 초록 버튼
  iconLock:`${IMAGE_DIR}icon_lock.png`,             // (선택) 자물쇠 아이콘
- slotLocked:`${IMAGE_DIR}slot_locked.png`,         // 잠긴 칸 프레임 (자물쇠 포함)
+ slotLocked:`${IMAGE_DIR}slot_locked.png`,
+ navBarBg:`${IMAGE_DIR}nav_bar_bg.png`,          // 하단 메뉴 바깥 틀
+ navActive:`${IMAGE_DIR}nav_active.png`,         // 하단 메뉴 선택 버튼
+ navInactive:`${IMAGE_DIR}nav_inactive.png`,     // 하단 메뉴 미선택 버튼         // 잠긴 칸 프레임 (자물쇠 포함)
  frames:{
   normal:`${IMAGE_DIR}frame_normal.png`,           // 노말 (초록)
   rare:`${IMAGE_DIR}frame_rare.png`,               // 레어 (파랑)
@@ -172,7 +175,7 @@ function tree2(x,y,z){at(x,y,z,()=>{
 function pine(x,y,z){at(x,y,z,()=>{oval(3,36,18,6,'#2b1e1633');box(-3,24,6,12,2,'#6a4428',OL,1.6);for(let k=0;k<3;k++){let w=22-k*5,t=-k*14;poly([-w,t+26,0,t-6,w,t+26],'#3f5e2a',OL,2);poly([-w*.55,t+22,0,t-1,w*.15,t+22],'#56773a')}})}
 function bush(x,y,z){at(x,y,z,()=>{let P=[[-8,0,9],[6,-2,10],[0,-7,8]];for(let [a,b,r] of P)oval(a,b,r+2,r+2,OL);for(let [a,b,r] of P){oval(a,b,r,r,'#5c7c30');oval(a-2,b-3,r*.5,r*.42,'#84a24a')}})}
 let W=450,H=800,OX=0,EX=0;
-const NAVTOP=746,FDC=199,STATUP=24;
+const NAVTOP=750,FDC=199,STATUP=24;
 // 배경 이미지가 없을 때 쓰는 챕터별 기본 배경 (테마마다 한 번만 그려 캐시)
 const LANDS=[
  {g:['#7b9546','#869f50','#7a9446'],gl:['#6a873a77','#9cb66077'],path:['#b09260','#c3a56f'],dot:['#a8895a77','#d6bc8c66'],tuft:['#55723088','#6a8a3a'],flower:1,side:'bush'},
@@ -1246,15 +1249,16 @@ function toggles(){
 }
 const navW=()=>(W-8)/5;
 function nav(){
+ if(DOMUI){box(-OX,NAVTOP,W,800-NAVTOP,0,'#22140c');return} // HTML 하단 메뉴(#navUI)가 위에 그려짐
  box(-OX,NAVTOP,W,800-NAVTOP,0,grad(NAVTOP,800,'#3a2416','#22140c'));line([-OX,NAVTOP+1,W-OX,NAVTOP+1],OL,2)
  ;['스텟','장비','스킬','던전','상점'].forEach((t,i)=>{
   let w=navW(),x=-OX+4+i*w,v=['stat','equip','skill','dungeon','shop'][i],on=!charOpen&&opened&&v===view;
-  if(on){c.save();c.shadowColor='#ff9a2a';c.shadowBlur=12}box(x+2,NAVTOP+4,w-4,48,8,grad(NAVTOP+4,NAVTOP+52,...(on?['#6e4a2e','#4a2e1c']:['#5a3c26','#3a2416'])),on?'#ffd27a':OL,on?2.4:1.5);if(on)c.restore();box(x+4,NAVTOP+6,w-8,8,5,on?'#ffd27a30':'#ffffff10')
-  txt(t,x+w/2,NAVTOP+28.5,15,on?'#ffe08a':'#f0dcc0','center',900,OL,3)
+  if(on){c.save();c.shadowColor='#ff9a2a';c.shadowBlur=12}box(x+2,NAVTOP+4,w-4,42,8,grad(NAVTOP+4,NAVTOP+46,...(on?['#6e4a2e','#4a2e1c']:['#5a3c26','#3a2416'])),on?'#ffd27a':OL,on?2.4:1.5);if(on)c.restore();box(x+4,NAVTOP+6,w-8,8,5,on?'#ffd27a30':'#ffffff10')
+  txt(t,x+w/2,NAVTOP+25.5,15,on?'#ffe08a':'#f0dcc0','center',900,OL,3)
   if(i===4&&tkSum()){oval(x+w-9,NAVTOP+6,7.5,7.5,'#e8402a','#fff',1);txt(tkSum(),x+w-9,NAVTOP+6.5,9,'#fff','center',900)}
  })
 }
-function render(){adminFill();eqUpdate();
+function render(){adminFill();eqUpdate();navUpdate();
  if(charOpen){c.save();c.translate(OX,EX/2);charView();c.restore();c.save();c.translate(OX,EX);nav();c.restore();return}
  c.imageSmoothingQuality='high'
  c.save();c.translate(0,FD)
@@ -1774,7 +1778,28 @@ function statBuild(){
  eqUI.innerHTML='<i class="handle"></i><div class="etabs" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+tabs+'</div>'+(compact?'':'<div class="ebody'+(pimg?' img':'')+'"'+(pimg?' style="--bg:url('+UI_ASSETS.panelParchment+')"':'')+'><div class="jbody">'+body+'</div></div>')
  eqUI.querySelectorAll('canvas[data-job]').forEach(el=>{let [k,tt]=el.dataset.job.split(':');paintJob(el,k||null,+tt||0)})
 }
+const NAV_VIEWS=['stat','equip','skill','dungeon','shop'],NAV_NAMES=['스텟','장비','스킬','던전','상점'];
+function navTap(i){let v=NAV_VIEWS[i];if(charOpen){charOpen=false;view=v;opened=true;rise=1;return}if(opened&&view===v)opened=false;else{if(!opened||view!==v)rise=FD>1?0:1;view=v;opened=true}}
+// ───────── 하단 메뉴 HTML (nav_bar_bg / nav_active / nav_inactive, 글자 전용) ─────────
+let navUI=null,navSig='';
+function navUpdate(){
+ if(!DOMUI)return;
+ if(!navUI){
+  document.head.insertAdjacentHTML('beforeend','<style>#navUI{position:absolute;left:0;bottom:0;width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:1.1cqw 2.6cqw;z-index:3;background:linear-gradient(#3a2416,#22140c);border-top:.45cqw solid #1e1008}#navUI.img{background:var(--bg) no-repeat center/100% 100%;border:none}'
+   +'#navUI .nav-item{all:unset;box-sizing:border-box;flex:1;height:100%;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;user-select:none;font-size:clamp(13px,3.8cqw,15px);font-weight:800;font-family:inherit;line-height:1;color:#f4ecd8;text-shadow:0 1.5px 2px rgba(25,12,5,.9);background:linear-gradient(#5a3c26,#3a2416);border:.35cqw solid #1e1008;border-radius:1.8cqw}'
+   +'#navUI .nav-item.img{background:var(--bg) no-repeat center/100% 100%;border:none;border-radius:0}'
+   +'#navUI .nav-item.active{color:#ffe57f;text-shadow:0 0 5px rgba(255,215,0,.45),0 1.5px 2px rgba(35,15,0,.95);padding-top:2px;background:linear-gradient(#6e4a2e,#4a2e1c);border-color:#ffd27a;box-shadow:0 0 2.4cqw #ff9a2a88}'
+   +'#navUI .nav-item.active.img{background:var(--bg) no-repeat center/100% 100%;border:none;box-shadow:none}'
+   +'#navUI .bd{position:absolute;top:-1px;right:-1px;width:15px;height:15px;background:#e63946;border-radius:50%;border:1px solid #fff;color:#fff;font-size:9px;font-weight:bold;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.3);line-height:1}</style>');
+  modal.insertAdjacentHTML('beforebegin','<nav id="navUI"></nav>');navUI=$('#navUI')
+ }
+ let s2=navUI.style;s2.height=((800-NAVTOP)/H*100)+'%';
+ let act=NAV_VIEWS.map(v=>!charOpen&&opened&&v===view),sig=JSON.stringify([act,tkSum(),['navBarBg','navActive','navInactive'].map(uiOk)]);if(sig===navSig)return;navSig=sig
+ let bg=uiOk('navBarBg');navUI.className=bg?'img':'';navUI.style.setProperty('--bg',bg?'url('+UI_ASSETS.navBarBg+')':'none')
+ navUI.innerHTML=NAV_NAMES.map((n,i)=>{let on=act[i],key=on?'navActive':'navInactive',img=uiOk(key);return '<button class="nav-item '+(on?'active':'inactive')+(img?' img':'')+'" data-action="nav:'+i+'"'+(img?' style="--bg:url('+UI_ASSETS[key]+')"':'')+'>'+n+(i===4&&tkSum()?'<span class="bd">'+tkSum()+'</span>':'')+'</button>'}).join('')
+}
 function eqAction(a){
+ if(a.startsWith('nav:')){navTap(+a.slice(4));return true}
  if(a.startsWith('st:')){let k=a.slice(3);if(statTab!==k){statTab=k;beep(520,700,.05)}return true}
  if(a.startsWith('job:')){let k=a.slice(4);if(p.job===k)return true;if(!p.job){p.job=k;save();beep(530,1040,.15);toast(JOB_CONFIG[k].name+' 선택');return true}
   dialog('직업 변경','<b>'+JOB_CONFIG[p.job].name+'</b> → <b>'+JOB_CONFIG[k].name+'</b><br>전직 단계는 직업마다 따로 저장됩니다. ('+JOB_CONFIG[k].name+': '+JOB_CONFIG[k].tierNames[jobTierOf(k)]+')',btn('취소','close')+btn('변경','jobset:'+k,false,'gold'));return true}
@@ -1883,7 +1908,7 @@ canvas.onpointerdown=e=>{
   if(x>=412+OX)return settings()
   return
  }
- if(y>=NAVTOP){let i=clamp(Math.floor((sx-4)/navW()),0,4);if(charOpen){charOpen=false;view=['stat','equip','skill','dungeon','shop'][i];opened=true;rise=1;return}let v=['stat','equip','skill','dungeon','shop'][i];if(opened&&view===v)opened=false;else{if(!opened||view!==v)rise=FD>1?0:1;view=v;opened=true}return}
+ if(y>=NAVTOP){let i=clamp(Math.floor((sx-4)/navW()),0,4);return navTap(i)}
  {let [bx,by,bw,bh]=PBTN;if(x>=bx-4&&x<=bx+bw+6&&sy>=by-6&&sy<=by+bh+6)return setPause(!paused)}
  if(x>=332&&x<=400&&sy>=82-BUP&&sy<130-BUP){if(sy<106-BUP){if(!p.admin)return;auto=!auto;nextShot=0;return toast(auto?'[ADMIN] 자동사냥 ON':'[ADMIN] 자동사냥 OFF')}fast=!fast;return}
  if(paused&&!(opened&&y>=panelTop()-6&&x>=PL()-10&&x<=PR()+10))return setPause(false)
