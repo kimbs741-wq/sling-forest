@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V7.0</title>
+<title>새총 키우기 · V7.2</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -38,7 +38,11 @@ h2{margin:0 0 2.5cqw;color:#3a2010;font-size:5cqw}section button{margin:3.5cqw .
 // ───────── 외부 이미지 에셋 (GitHub에서 ./images/ 파일만 바꿔도 바로 적용) ─────────
 // 파일이 없거나 아직 불러오지 못했으면 기존 Canvas 그림으로 대신 그립니다.
 const ASSET_PATHS={
- bg_forest:'./images/bg_forest.png',     // 전장 배경 (9:16 권장, 화면 전체를 비율 유지로 채움)
+ bg_stage1:'./images/bg_stage1.png',     // 1챕터 풀숲 오솔길 배경 (9:16 권장, 화면을 비율 유지로 꽉 채움)
+ bg_stage2:'./images/bg_stage2.png',     // 2챕터 우거진 나무숲
+ bg_stage3:'./images/bg_stage3.png',     // 3챕터 어두운 밤의 숲
+ bg_stage4:'./images/bg_stage4.png',     // 4챕터 절벽 협곡
+ bg_stage5:'./images/bg_stage5.png',     // 5챕터 동굴 입구 (6챕터부터 1~5 배경이 순환)
  wall_stone:'./images/wall_stone.png',   // 성벽 (가로로 긴 투명 PNG, 화면 너비에 꽉 차게)
  avatar_mage:'./images/avatar_mage.png', // 상단 바 원형 프로필 (정사각형 권장)
  slingshot:'./images/slingshot.png'      // 설치형 새총 (고무줄 없는 투명 PNG)
@@ -92,27 +96,41 @@ function pine(x,y,z){at(x,y,z,()=>{oval(3,36,18,6,'#2b1e1633');box(-3,24,6,12,2,
 function bush(x,y,z){at(x,y,z,()=>{let P=[[-8,0,9],[6,-2,10],[0,-7,8]];for(let [a,b,r] of P)oval(a,b,r+2,r+2,OL);for(let [a,b,r] of P){oval(a,b,r,r,'#5c7c30');oval(a-2,b-3,r*.5,r*.42,'#84a24a')}})}
 let W=450,H=800,OX=0,EX=0;
 const NAVTOP=746,FDC=199,STATUP=24;
-const bg=document.createElement('canvas');bg.width=900;bg.height=1600;
-function landscape(){
- let orig=c,BH=H+FDC;bg.width=W*2;bg.height=BH*2;c=bg.getContext('2d');c.scale(2,2);seed=741;c.translate(0,FDC)
+// 배경 이미지가 없을 때 쓰는 챕터별 기본 배경 (테마마다 한 번만 그려 캐시)
+const LANDS=[
+ {g:['#7b9546','#869f50','#7a9446'],gl:['#6a873a77','#9cb66077'],path:['#b09260','#c3a56f'],dot:['#a8895a77','#d6bc8c66'],tuft:['#55723088','#6a8a3a'],flower:1,side:'tree'},
+ {g:['#4e7030','#587a36','#4a6a2c'],gl:['#3e5e2477','#7a9a4a77'],path:['#8a7048','#a08458'],dot:['#7a6040aa','#b8a07866'],tuft:['#3a5a2288','#4e7a30'],flower:.4,side:'dense'},
+ {g:['#4e7030','#587a36','#4a6a2c'],gl:['#3e5e2477','#7a9a4a77'],path:['#8a7048','#a08458'],dot:['#7a6040aa','#b8a07866'],tuft:['#3a5a2288','#4e7a30'],flower:.3,side:'dense',night:1},
+ {g:['#b07a4a','#c08a58','#a87040'],gl:['#8a5a3477','#d8a87077'],path:['#c8a070','#dcb888'],dot:['#a07a5077','#ecd0a066'],tuft:['#8a8a4088','#a09a50'],flower:0,side:'cliff'},
+ {g:['#5a5a54','#666660','#4e4e48'],gl:['#3e3e3877','#88887e77'],path:['#7a7262','#8c8474'],dot:['#5a544877','#a8a09066'],tuft:['#4a5a3a88','#5a6a44'],flower:0,side:'rock',cave:1}];
+const BGS=[];
+const bgFor=th=>BGS[th]||(BGS[th]=landscape(th));
+function cliff(x,y,z,side){at(x,y,z,()=>{let s=side?-1:1;for(let k=0;k<3;k++){let o=k*14*s,h=70-k*12;poly([o-30*s,40,o-36*s,-h+10,o-10*s,-h,o+22*s,-h+16,o+34*s,40],['#7a4a2a','#9a6038','#b8784a'][k],OL,1.6);line([o-28*s,-h*.4,o+26*s,-h*.35],'#5a361e88',1.4);line([o-30*s,4,o+30*s,8],'#5a361e66',1.2)}})}
+function boulder(x,y,z){at(x,y,z,()=>{oval(0,12,30,8,'#0004');poly([-28,12,-30,-8,-14,-26,10,-24,28,-6,30,12],'#6a6a64',OL,1.8);poly([-18,-10,-8,-22,8,-20,4,-8],'#8a8a82');line([-10,0,6,-4],'#4a4a4488',1.4)})}
+function landscape(th=0){
+ let T=LANDS[th],orig=c,BH=H+FDC,cv=document.createElement('canvas');cv.width=W*2;cv.height=BH*2;c=cv.getContext('2d');c.scale(2,2);seed=741+th*97;c.translate(0,FDC)
  let F=H-20,M=W/2,area=W*F/(450*500);
- box(0,-FDC,W,BH,0,grad(-FDC,H,'#7b9546','#869f50','#7a9446'))
- for(let i=0;i<FDC*W/40;i++){let x=R()*W,y=-FDC+R()*FDC;line([x,y,x+R()*2-1,y-4],R()<.5?'#6a873a77':'#9cb66077',1.1)}
- for(let y=-FDC+60;y<0;y+=110){tree2(4+R()*10,y,1.05);tree2(W-4-R()*10,y+40,1.05)}
- for(let i=0;i<1300*area;i++){let x=R()*W,y=R()*(F+20),l=3+R()*4;line([x,y,x+R()*2-1,y-l],R()<.5?'#6a873a77':'#9cb66077',1.1)}
+ box(0,-FDC,W,BH,0,grad(-FDC,H,...T.g))
+ for(let i=0;i<FDC*W/40;i++){let x=R()*W,y=-FDC+R()*FDC;line([x,y,x+R()*2-1,y-4],R()<.5?T.gl[0]:T.gl[1],1.1)}
+ if(T.side==='tree'||T.side==='dense')for(let y=-FDC+60;y<0;y+=T.side==='dense'?70:110){tree2(4+R()*10,y,1.05);tree2(W-4-R()*10,y+40,1.05);if(T.side==='dense'){pine(40+R()*20,y+20,.9);pine(W-40-R()*20,y+55,.9)}}
+ for(let i=0;i<1300*area;i++){let x=R()*W,y=R()*(F+20),l=3+R()*4;line([x,y,x+R()*2-1,y-l],R()<.5?T.gl[0]:T.gl[1],1.1)}
  const cx=y=>M+14*Math.sin(y*.011+.6),hw=y=>Math.min(W*.36,W*.25+16*Math.sin(y*.017+1.3)+(y>F-170?(y-F+170)*.28:0));
- for(let k=7;k>=0;k--){let pts=[];for(let y=-FDC;y<=F;y+=8)pts.push(cx(y)-hw(y)-k*5-R()*5,y);for(let y=F;y>=-FDC;y-=8)pts.push(cx(y)+hw(y)+k*5+R()*5,y);c.globalAlpha=k?.1:1;poly(pts,k?'#b09260':'#c3a56f');c.globalAlpha=1}
- for(let i=0;i<300*area;i++){let y=50+R()*(F-50),x=cx(y)+(R()*2-1)*hw(y)*.96,r=1+R()**3*7;oval(x,y,r*1.4,r*.6,R()<.5?'#a8895a77':'#d6bc8c66')}
+ for(let k=7;k>=0;k--){let pts=[];for(let y=-FDC;y<=F;y+=8)pts.push(cx(y)-hw(y)-k*5-R()*5,y);for(let y=F;y>=-FDC;y-=8)pts.push(cx(y)+hw(y)+k*5+R()*5,y);c.globalAlpha=k?.1:1;poly(pts,k?T.path[0]:T.path[1]);c.globalAlpha=1}
+ for(let i=0;i<300*area;i++){let y=50+R()*(F-50),x=cx(y)+(R()*2-1)*hw(y)*.96,r=1+R()**3*7;oval(x,y,r*1.4,r*.6,R()<.5?T.dot[0]:T.dot[1])}
  for(let i=0;i<16*area;i++){let y=70+R()*(F-110),x=cx(y)+(R()*2-1)*hw(y)*.8;stone(x,y,.35+R()*.45)}
- for(let i=0;i<110*area;i++){let x=R()*W,y=60+R()*(F-50);if(Math.abs(x-cx(y))<hw(y)+8)continue;tuft(x,y,.7+R()*.5,R()<.5?'#55723088':'#6a8a3a')}
- for(let i=0;i<24*area;i++){let x=R()*W,y=80+R()*(F-80);if(Math.abs(x-cx(y))<hw(y)+12)continue;flower(x,y,R()<.6?'#f2d860':'#fbf6e8')}
+ for(let i=0;i<110*area;i++){let x=R()*W,y=60+R()*(F-50);if(Math.abs(x-cx(y))<hw(y)+8)continue;tuft(x,y,.7+R()*.5,R()<.5?T.tuft[0]:T.tuft[1])}
+ for(let i=0;i<24*area*T.flower;i++){let x=R()*W,y=80+R()*(F-80);if(Math.abs(x-cx(y))<hw(y)+12)continue;flower(x,y,R()<.6?'#f2d860':'#fbf6e8')}
  for(let i=0;i<8*area;i++){let x=R()*W,y=80+R()*(F-80);if(Math.abs(x-cx(y))<hw(y)+10)continue;stone(x,y,.5+R()*.4)}
+ if(T.cave){let g=c.createRadialGradient(M,-30,10,M,-30,W*.5);g.addColorStop(0,'#000000');g.addColorStop(.55,'#120e0c');g.addColorStop(1,'#120e0c00');oval(M,-40,W*.46,150,g);c.beginPath();c.ellipse(M,-20,W*.34,120,0,Math.PI,TAU);paint(null,'#3a3632',10);for(let i=0;i<9;i++){let x=M-W*.3+i*W*.075;poly([x-8,-40-R()*60,x,-20+R()*30,x+8,-40-R()*60],'#4a4640',OL,1.2)}for(let i=0;i<10;i++){let x=R()*W,y=40+R()*(F-120);if(Math.abs(x-cx(y))<hw(y)+14)continue;poly([x-4,y,x,y-10-R()*8,x+4,y],'#7ae8ff',OL,1)}}
  for(let side=0;side<2;side++){let X=x=>side?W-x:x;
-  for(let y=78;y<F-30;y+=100+R()*30){if(side&&R()<.35)pine(X(14+R()*8),y,1+R()*.15);else tree2(X(2+R()*12),y,1+R()*.22);bush(X(36+R()*10),y+52,.8+R()*.3)}
+  if(T.side==='cliff'){for(let y=-FDC+20;y<F;y+=70+R()*20)cliff(X(14+R()*10),y,1+R()*.3,side)}
+  else if(T.side==='rock'){for(let y=-FDC+40;y<F-20;y+=62+R()*24){boulder(X(16+R()*12),y,.9+R()*.4);if(R()<.5)boulder(X(50+R()*14),y+30,.55+R()*.2)}}
+  else for(let y=78;y<F-30;y+=(T.side==='dense'?72:100)+R()*30){if(side&&R()<.35)pine(X(14+R()*8),y,1+R()*.15);else tree2(X(2+R()*12),y,1+R()*.22);bush(X(36+R()*10),y+52,.8+R()*.3);if(T.side==='dense'){pine(X(58+R()*12),y+30,.75+R()*.2);bush(X(70+R()*14),y+80,.7)}}
  }
- c=orig
+ if(T.night){c.save();c.globalCompositeOperation='multiply';box(0,-FDC,W,BH,0,grad(-FDC,H,'#2a3470','#4a5aa0','#5a6aa8'));c.restore();for(let i=0;i<60;i++){let x=R()*W,y=-FDC+R()*BH,r=1+R()*1.6,g=c.createRadialGradient(x,y,0,x,y,r*5);g.addColorStop(0,'#eaff9acc');g.addColorStop(1,'#eaff9a00');oval(x,y,r*5,r*5,g);oval(x,y,r*.7,r*.7,'#f8ffd0')}}
+ c=orig;return cv
 }
-// ───────── 데이터 정의 ─────────
+// ───────── 데이터 정의 ─────────// ───────── 데이터 정의 ─────────
 const RAR=['노말','레어','에픽','유니크','전설','레전더리'],RC=['#f4f1ea','#3f8cff','#b066ff','#ffd23a','#ff3b3b','#ffe9a0'],MAXLV=[20,30,40,50,60,70];
 const RBG=[['#6e665c','#3a342e'],['#2f6aa8','#173558'],['#6a3ca0','#331c52'],['#a8801c','#4a360c'],['#a82a2a','#4a1010'],['#c88a3a','#3a1a4a']];
 const TIERS={s:6,a:6,p:4,w:4};
@@ -168,8 +186,8 @@ const PETMAX=100,PETPOS=[364,316,410];
 const MS=[
  ['적 30마리 처치',()=>p.ms.kills,30],['스테이지 3회 클리어',()=>p.ms.clears,3],['능력치 강화 20회',()=>p.ms.ups,20],['장비 뽑기 10회',()=>p.draws,10],['플레이어 Lv.5 달성',()=>p.plv,5],
  ['적 300마리 처치',()=>p.ms.kills,300],['던전 3회 클리어',()=>p.ms.dun,3],['보스 5마리 처치',()=>p.ms.boss,5],['광고 보상 3회 받기',()=>p.ms.ads,3],['플레이어 Lv.10 달성',()=>p.plv,10],
- ['적 1,000마리 처치',()=>p.ms.kills,1000],['스킬 레벨 합계 10',()=>p.sk.reduce((a,b)=>a+b,0),10],['장비 뽑기 100회',()=>p.draws,100],['숲 1바퀴 완주',()=>p.loop-1,1],['던전 15회 클리어',()=>p.ms.dun,15],
- ['보스 30마리 처치',()=>p.ms.boss,30],['플레이어 Lv.25 달성',()=>p.plv,25],['적 5,000마리 처치',()=>p.ms.kills,5000],['펫 15마리 모으기',()=>Object.keys(p.pets).length,15],['숲 3바퀴 완주',()=>p.loop-1,3]];
+ ['적 1,000마리 처치',()=>p.ms.kills,1000],['스킬 레벨 합계 10',()=>p.sk.reduce((a,b)=>a+b,0),10],['장비 뽑기 100회',()=>p.draws,100],['1챕터 보스 처치',()=>p.chap-1,1],['던전 15회 클리어',()=>p.ms.dun,15],
+ ['보스 30마리 처치',()=>p.ms.boss,30],['플레이어 Lv.25 달성',()=>p.plv,25],['적 5,000마리 처치',()=>p.ms.kills,5000],['펫 15마리 모으기',()=>Object.keys(p.pets).length,15],['3챕터 보스 처치',()=>p.chap-1,3]];
 const msNow=i=>Math.min(MS[i][2],Math.max(0,MS[i][1]())),msDone=i=>msNow(i)>=MS[i][2];
 const petStat=(id,lv=1)=>({pct:Math.round((30+4*id)*(1+.1*(lv-1))),cd:Math.round((1.6-.025*id)*100)/100});
 const petText=(id,lv)=>{let s=petStat(id,lv);return '공격력의 '+s.pct+'% · '+s.cd+'초마다'+(PETS[id][4]?' · '+KIND[PETS[id][4]]:'')};
@@ -209,18 +227,21 @@ const TREE=[{n:'공격 계통',c:'#f07a50',ids:[0,1,5]},{n:'제어 계통',c:'#7
 const skMax=i=>SKILL[i].max||15,reqOK=i=>SKILL[i].req==null||(p.sk[SKILL[i].req]||0)>=3,critMul=()=>2.25+.1*(p.sk[5]||0);
 let selSkill=0;
 const skillCost=i=>p.sk?.[i]?Math.round(120*1.3**(p.sk[i]-1)*(1+i*.3)):SKILL[i].unlock;
-const STAGE_NAMES=['숲길 입구','단단한 길목','돌멩이들의 습격','슬라임 늪','바위왕의 언덕'],POOL=[[1],[1,2],[1,2,3],[2,3,4],[1,2,3,4]];
+// 챕터 1~5 (각 X-1 ~ X-10, X-10은 보스전). 6챕터부터는 테마가 순환하며 난이도만 계속 오릅니다.
+const THEMES=[{n:'풀숲 오솔길',pool:[1,2],boss:'풀숲의 바위왕'},{n:'우거진 나무숲',pool:[1,2,3],boss:'숲지기 바위왕'},{n:'어두운 밤의 숲',pool:[2,3,4],boss:'밤그늘 바위왕'},{n:'절벽 협곡',pool:[1,3,4],boss:'협곡 바위 거인'},{n:'동굴 입구',pool:[1,2,3,4],boss:'동굴 바위 군주'}],WAVES=5,SUBS=10;
+const theme=()=>(p.chap-1)%5,isBossStage=()=>p.sub===SUBS;
 const TITLES=[[1,'견습 사수'],[5,'숲 지킴이'],[10,'수습 마법사'],[20,'숲의 수호자'],[35,'새총 명인'],[50,'전설의 사수']];
 // 적: 1 작은 돌멩이 2 단단한 돌멩이 3 초록 슬라임 4 파란 슬라임 5 거대 바위왕 6 황금 돌멩이 7 수정 슬라임왕
 const E={r:[0,22,26,24,28,53,22,52],hp:[0,40,70,85,110,1100,1,1],dmg:[0,20,28,30,36,90,0,0],spd:[0,22,20,26,23,10,40,7],gold:[0,6,9,10,13,250,0,0],exp:[0,5,7,8,10,120,0,0]};
 
 // ───────── 저장 (V1~V4와 같은 키, V5로 이전) ─────────
 const key='slingForestV1';
-const initial=()=>({v:7,gold:100,gems:0,tk:{s:3,a:3,w:3},ads:{s:3,a:3,w:3},pets:{},party:[],ms:{kills:0,boss:0,clears:0,ups:0,dun:0,ads:0},exp:0,plv:1,level:[0,0,0,0,0],inv:{s:{0:1},a:{0:1},p:{},w:{0:1}},eq:{s:0,a:0,p:-1,w:0},sk:[0,0,0,0,0,0,0,0],slots:[0,1,2],hp:800,stage:1,loop:1,mute:false,ratio:'auto',vol:.7,lang:'ko',mail:[{t:'새총 키우기 V5에 오신 것을 환영합니다',gems:300,tickets:2}],day:'',keys:{g:2,c:2,x:2,w:2},best:{g:0,c:0,x:0,w:0},draws:0});
+const initial=()=>({v:8,gold:100,gems:0,tk:{s:3,a:3,w:3},ads:{s:3,a:3,w:3},pets:{},party:[],ms:{kills:0,boss:0,clears:0,ups:0,dun:0,ads:0},exp:0,plv:1,level:[0,0,0,0,0],inv:{s:{0:1},a:{0:1},p:{},w:{0:1}},eq:{s:0,a:0,p:-1,w:0},sk:[0,0,0,0,0,0,0,0],slots:[0,1,2],hp:800,chap:1,sub:1,maxI:0,mute:false,ratio:'auto',vol:.7,lang:'ko',mail:[{t:'새총 키우기 V5에 오신 것을 환영합니다',gems:300,tickets:2}],day:'',keys:{g:2,c:2,x:2,w:2},best:{g:0,c:0,x:0,w:0},draws:0});
 function petMig(n,o){
  let t=o.tickets??3;n.tk=Object.assign({s:t,a:t,w:t},o.tk);n.ads=Object.assign({s:3,a:3,w:3},o.ads);n.ms=Object.assign({kills:0,boss:0,clears:0,ups:0,dun:0,ads:0},o.ms);delete n.tickets
  n.pets={};if(o.pets)for(let k in o.pets)n.pets[k]={lv:o.pets[k].lv||1,xp:o.pets[k].xp||0};else for(let k in o.inv?.p||{})n.pets[k]={lv:Math.max(1,o.inv.p[k]|0),xp:0}
- n.party=Array.isArray(o.party)?o.party.filter(i=>n.pets[i]).slice(0,3):o.eq?.p>=0&&n.pets[o.eq.p]?[o.eq.p]:[];n.inv.p={};n.eq.p=-1;n.v=7
+ if(o.chap>=1){n.chap=o.chap|0;n.sub=clamp(o.sub|0||1,1,SUBS)}else{let t=2*(((o.loop||1)-1)*5+clamp(o.stage||1,1,5)-1);n.chap=Math.floor(t/SUBS)+1;n.sub=t%SUBS+1}delete n.stage;delete n.loop;n.maxI=Math.max(o.maxI|0,(n.chap-1)*SUBS+n.sub-1);
+ n.party=Array.isArray(o.party)?o.party.filter(i=>n.pets[i]).slice(0,3):o.eq?.p>=0&&n.pets[o.eq.p]?[o.eq.p]:[];n.inv.p={};n.eq.p=-1;n.v=8
 }
 function migrate(o){
  let n=initial();
@@ -232,7 +253,7 @@ function migrate(o){
   return n
  }
  let it=o.items||[1,0,1,0,0,0];
- n.gold=o.gold??100;n.tickets=o.tickets??3;n.stage=clamp(o.stage||1,1,5);n.loop=o.loop||1;n.mute=!!o.mute;
+ n.gold=o.gold??100;n.tickets=o.tickets??3;n.mute=!!o.mute;
  n.level=[0,1,2,3,4].map(i=>Math.min(CAP[i],o.level?.[i]||0));
  n.inv.s={0:Math.max(1,it[0]||1)};if(it[1])n.inv.s[1]=it[1];n.eq.s=o.gun&&it[1]?1:0;
  n.inv.a={0:Math.max(1,it[2]||1)};if(it[3])n.inv.a[1]=it[3];n.eq.a=o.ammo===3&&it[3]?1:0;
@@ -267,7 +288,7 @@ let mobs=[],shots=[],pshots=[],meteors=[],fx=[],cd=[0,0,0,0,0],armed=[false,fals
 let wave=1,waveSize=1,queue=[],spawnT=0,waveT=0,freezeT=0,petT=[],fever=0,boost=0,nextShot=0,trainT=0;
 let mode='stage',dTime=0,dGain=0,dDamage=0,dMax=1,bannerFx=null;
 let charOpen=false,auto=false,fast=false,train=false,view='stat',etab='s',opened=true,shopping=false,sel=null;
-const sIdx=()=>(p.loop-1)*5+p.stage-1;
+const sIdx=()=>((p.chap-1)*SUBS+p.sub-1)/2;
 const maxHP=()=>Math.round(gearStat('w',p.eq.w,p.inv.w[p.eq.w]||1).hp*(1+.05*(p.sk[7]||0)));
 const lvOf=cat=>p.inv[cat][p.eq[cat]]||1;
 const atkTotal=()=>(stats()[0]+gearStat('s',p.eq.s,lvOf('s')).atk)*(1+.01*(p.plv-1));
@@ -286,21 +307,21 @@ function gainExp(n){p.exp+=n;petExp(n);while(p.exp>=needExp()){p.exp-=needExp();
 function spawn(type,o={}){
  let y0=o.y??150,y=y0-Math.max(0,FD),x=o.x??91+rand()*(W-182);
  if(o.x==null)for(let t=0;t<12&&mobs.some(m=>dist(m.x-x,m.y-y)<m.r+30);t++)x=91+rand()*(W-182)
- let k=sIdx(),el=!!o.elite,r=E.r[type]*(el?1.25:1),hp=Math.round(E.hp[type]*1.25**k*(1+.03*(wave-1))*(el?3.5:1));
+ let k=sIdx(),el=!!o.elite,r=E.r[type]*(el?1.25:1),hp=Math.round(E.hp[type]*1.25**k*(1+.03*(wave-1))*(el?3.5:1)*(o.boss?1.6:1));
  if(type===6||mode==='exp')hp=Math.round((mode==='exp'?60:70)*1.22**k);if(type===7)hp=dMax=Math.round(5000*1.25**k);if(mode==='weapon'&&type===5)hp=dMax=Math.round(6000*1.25**k);
- mobs.push({type,x,y,r,hp,max:hp,elite:el,speed:E.spd[type]*(1+Math.min(.5,k*.03))*(GY()-y)/Math.max(40,GY()-y0),phase:rand()*6,hit:0,attack:0,slow:0,burn:0,burnD:0})
+ mobs.push({type,x,y,r:r*(o.boss?1.1:1),hp,max:hp,elite:el,boss:!!o.boss,speed:E.spd[type]*(1+Math.min(.5,k*.03))*(GY()-y)/Math.max(40,GY()-y0),phase:rand()*6,hit:0,attack:0,slow:0,burn:0,burnD:0})
 }
 function waveList(w){
- let k=sIdx(),pool=POOL[p.stage-1],n=Math.min(8,3+Math.floor(w/3)+Math.floor(k/5)),out=[];
+ let k=sIdx(),pool=THEMES[theme()].pool,n=Math.min(8,3+Math.floor(w*2/3)+Math.floor(k/5)),out=[];
  for(let i=0;i<n;i++)out.push({type:pool[(w+i)%pool.length]})
- if(w===10){if(p.stage===5)out[0]={type:5};else out[0].elite=true}
+ if(w===WAVES){if(isBossStage())out[0]={type:5,boss:true};else out[0].elite=true}
  return out
 }
-function startWave(w){wave=w;queue=waveList(w);waveSize=queue.length;spawnT=0;waveT=15}
+function startWave(w){wave=w;queue=waveList(w);waveSize=queue.length;spawnT=0;waveT=15;if(mode==='stage'&&w===WAVES&&isBossStage())bannerFx={t:'BOSS 등장!',sub:THEMES[theme()].boss,life:2}}
 function clearField(){mobs=[];shots=[];pshots=[];meteors=[];fx=[];queue=[];armed=[false,false];freezeT=0;fever=boost=nextShot=0;petT=[];cd=[0,0,0,0,0]}
 function resetWave(){
  clearField();mode='stage';startWave(1);
- queue.forEach((q,i)=>spawn(q.type,{x:110+(i*97)%(W-210),y:175+(i*61)%120,elite:q.elite}));queue=[]
+ queue.forEach((q,i)=>spawn(q.type,{x:110+(i*97)%(W-210),y:175+(i*61)%120,elite:q.elite,boss:q.boss}));queue=[]
 }
 function fire(d){
  if(d.len<MIN_PULL)return;
@@ -346,10 +367,10 @@ function useSkill(slot){
  cd[s]=SKILL[s].cd(L);started=true
 }
 function stageClear(){
- let n=p.stage,k=sIdx(),g=Math.round((60+20*n)*1.2**k),gem=n===5?50:0;
- let tk=GCATS[(n-1)%3];p.gold+=g;p.tk[tk]++;p.ms.clears++;p.gems+=gem;p.stage=n%5+1;if(n===5)p.loop++;
+ let n=p.sub,boss=n===SUBS,ch=p.chap,k=sIdx(),g=Math.round((60+20*n)*1.2**k)*(boss?3:1),gem=boss?50:0;
+ let tk=GCATS[(n-1)%3];p.gold+=g;p.tk[tk]++;p.ms.clears++;p.gems+=gem;if(boss){p.chap++;p.sub=1}else p.sub++;p.maxI=Math.max(p.maxI,(p.chap-1)*SUBS+p.sub-1);
  p.hp=Math.min(maxHP(),p.hp+Math.round(maxHP()*.3));save();resetWave();
- bannerFx={t:n===5?'숲을 지켰습니다!':'STAGE CLEAR',sub:'골드 +'+fmt(g)+' · '+CATN[tk]+' 뽑기권 +1'+(gem?' · 다이아 +50':''),life:2.4};
+ bannerFx={t:boss?ch+'챕터 클리어!':'STAGE CLEAR',sub:(boss?'다음: '+p.chap+'-1 '+THEMES[theme()].n+' · ':'')+'골드 +'+fmt(g)+' · '+CATN[tk]+' 뽑기권 +1'+(gem?' · 다이아 +50':''),life:2.6};
  [523,659,784,1046].forEach((a,i)=>beep(a,a*1.02,.3,'sine',.08,i*.09))
 }
 // 던전 4종: 지구본 위 위치와 보상
@@ -377,7 +398,7 @@ function endDungeon(){
 }
 
 function tick(dt){
- if(shopping||charOpen||!modal.hidden)return;
+ if(shopping||charOpen||stageSel||!modal.hidden)return;
  if(bannerFx&&(bannerFx.life-=dt)<=0)bannerFx=null;
  if(auto&&(!drag||drag.mode==='scroll')&&mobs.length){
   if((nextShot-=dt)<=0){
@@ -392,8 +413,8 @@ function tick(dt){
  if(!started)return;
  boost=Math.max(0,boost-dt);freezeT=Math.max(0,freezeT-dt);cd=cd.map(v=>Math.max(0,v-dt));
  if(mode==='stage'){
-  if(queue.length&&(spawnT-=dt)<=0){let q=queue.shift();spawn(q.type,{elite:q.elite});spawnT=.6}
-  waveT-=dt;if(!queue.length&&wave<10&&(!mobs.length||waveT<=0))startWave(wave+1)
+  if(queue.length&&(spawnT-=dt)<=0){let q=queue.shift();spawn(q.type,q.boss?{elite:q.elite,boss:true,x:W/2}:{elite:q.elite});spawnT=.6}
+  waveT-=dt;if(!queue.length&&wave<WAVES&&(!mobs.length||waveT<=0))startWave(wave+1)
  }else{
   dTime-=dt;
   if((mode==='gold'||mode==='exp')&&(spawnT-=dt)<=0){spawn(mode==='gold'?6:1);spawnT=.55}
@@ -444,7 +465,7 @@ function tick(dt){
   }
  }
  mobs=mobs.filter(e=>e.hp>0&&!e.gone);shots=shots.filter(b=>!b.dead&&b.y>60);pshots=pshots.filter(b=>!b.dead);meteors=meteors.filter(m=>!m.dead);
- if(mode==='stage'&&wave===10&&!queue.length&&!mobs.length)stageClear()
+ if(mode==='stage'&&wave===WAVES&&!queue.length&&!mobs.length)stageClear()
 }
 
 // ───────── 자체 3D 렌더러 (정사영, Z 버퍼, 방향광) +Z가 관찰자, +Y가 아래 ─────────
@@ -994,19 +1015,20 @@ function topBar(){
 }
 function stageBanner(){
  box(122,78,206,52,8,grad(78,130,'#3a2416ee','#22140cee'),'#c8955a',1.6)
- let boss=mobs.find(e=>e.type===5||e.type===7)
+ let boss=mobs.find(e=>e.boss||e.type===7||(mode==='weapon'&&e.type===5))
  if(mode!=='stage'){
   txt('던전 : '+DUNGEONS.find(o=>o.mode===mode).n,225,94,13,'#fff','center',900)
   if((mode==='gem'||mode==='weapon')&&boss){txt((mode==='gem'?'수정 슬라임왕  ':'바위왕  ')+Math.min(100,Math.floor(dDamage/dMax*100))+'% 피해',225,108,9.5,'#9ae8ff','center',800);bar(134,115,182,8,boss.hp/boss.max,'#5ad0ff')}
   else{txt('남은 시간 '+Math.ceil(dTime)+'초 · '+fmt(dGain)+(mode==='exp'?' EXP':' G'),225,108,9.5,'#ffd87a','center',800);bar(134,115,182,8,dTime/30,'#ffc040')}
   return
  }
- fit('STAGE '+p.loop+'-'+p.stage+' : '+STAGE_NAMES[p.stage-1],225,94,190,13,'#fff','center',900)
- if(boss){txt('거대 바위왕  '+Math.ceil(100*boss.hp/boss.max)+'%',225,108,9.5,'#ffad89','center',800);bar(134,115,182,8,boss.hp/boss.max,'#e84039')}
+ let bs=isBossStage();if(bs){let b=.6+.4*Math.sin(clock*6);box(126,82,40,15,4,grad(82,97,'#ff5a3a','#b01a10'),'#ffd0a0',1.2);c.save();c.globalAlpha=b;box(126,82,40,15,4,null,'#fff',1.5);c.restore();txt('BOSS',146,90,10,'#fff','center',900,OL,2)}
+ fit('STAGE '+p.chap+'-'+p.sub+' : '+THEMES[theme()].n,bs?247:225,94,bs?150:190,13,'#fff','center',900)
+ if(boss){fit(THEMES[theme()].boss+'  '+Math.ceil(100*boss.hp/boss.max)+'%',225,108,182,9.5,'#ffad89','center',800);bar(134,115,182,8,boss.hp/boss.max,grad(115,123,'#ff6a4a','#c81a10'))}
  else{
-  txt('WAVE '+wave+'/10',225,108,9.5,'#ffd87a','center',800)
-  let q=(wave-1+Math.max(0,1-(queue.length+mobs.length)/waveSize))/10;bar(134,115,182,7,q,grad(115,122,'#ffe07a','#e89a20'))
-  line([134+182*.9,116,134+182*.9,121],'#1e1008',1)
+  txt((bs?'보스전 · ':'')+'WAVE '+wave+'/'+WAVES,225,108,9.5,bs?'#ffad89':'#ffd87a','center',800)
+  let q=(wave-1+Math.max(0,1-(queue.length+mobs.length)/waveSize))/WAVES;bar(134,115,182,7,q,grad(115,122,'#ffe07a','#e89a20'))
+  line([134+182*(WAVES-1)/WAVES,116,134+182*(WAVES-1)/WAVES,121],'#1e1008',1)
  }
 }
 function toggles(){
@@ -1029,7 +1051,7 @@ function render(){
  if(charOpen){c.save();c.translate(OX,EX/2);charView();c.restore();c.save();c.translate(OX,EX);nav();c.restore();return}
  c.imageSmoothingQuality='high'
  c.save();c.translate(0,FD)
- if(ready('bg_forest'))drawCover(IMG.bg_forest,0,-FDC,W,H+FDC);else c.drawImage(bg,0,0,W*2,(H+FDC)*2,0,-FDC,W,H+FDC)
+ {let th=theme(),k='bg_stage'+(th+1);if(ready(k))drawCover(IMG[k],0,-FDC,W,H+FDC);else c.drawImage(bgFor(th),0,0,W*2,(H+FDC)*2,0,-FDC,W,H+FDC)}
  mobs.slice().sort((a,b)=>a.y-b.y).forEach(monster)
  const field=fn=>{c.save();c.translate(OX,EX);fn();c.restore()},pan=a=>{c.save();c.translate(OX,EX+(NAVTOP+8-panelTopV())*Math.max(FD/FDC,rise*rise));c.globalAlpha=a;panel();c.restore()};
  field(()=>{fortress();p.party.forEach((id,k)=>{let x=PETPOS[k];oval(x,470,13,4,'#2b1e1650');Mesh3D.pet(x,455+Math.sin(clock*3+k)*1.5,id,15)});rack()})
@@ -1052,11 +1074,72 @@ function render(){
  if(freezeT>0){c.save();c.globalAlpha=.18;box(0,TOPH-FD,W,408+EX,0,'#bff4ff');c.restore()}
  c.restore()
  if(drag?.mode==='pull'){pan(.35);c.save();c.translate(0,FD);field(launcher);c.restore()}else pan(1)
- c.save();c.translate(OX,0);topBar();c.save();c.translate(0,-BUP);stageBanner();c.restore();toggles();c.restore()
+ c.save();c.translate(OX,0);topBar();c.save();c.translate(0,-BUP);stageBanner();c.restore();if(mode==='stage')stageSelBtn();toggles();c.restore()
  c.save();c.translate(OX,EX);nav();c.restore()
- if(bannerFx){let a=Math.min(1,bannerFx.life*3,(2.4-bannerFx.life)*5),M=W/2,Y=236+EX*.3;c.save();c.globalAlpha=Math.max(0,a);box(M-185,Y,370,74,14,grad(Y,Y+74,'#3a2416f0','#22140cf0'),'#ffd87a',2);txt(bannerFx.t,M,Y+26,24,'#ffe07a','center',900,'#1e1008',4);txt(bannerFx.sub,M,Y+55,11,'#fff3dc','center',800);c.restore()}
+ if(stageSel){c.save();c.translate(OX,EX/2);stageSelView();c.restore()}
+ if(bannerFx&&!stageSel){let a=Math.min(1,bannerFx.life*3,(2.4-bannerFx.life)*5),M=W/2,Y=236+EX*.3;c.save();c.globalAlpha=Math.max(0,a);box(M-185,Y,370,74,14,grad(Y,Y+74,'#3a2416f0','#22140cf0'),'#ffd87a',2);txt(bannerFx.t,M,Y+26,24,'#ffe07a','center',900,'#1e1008',4);txt(bannerFx.sub,M,Y+55,11,'#fff3dc','center',800);c.restore()}
 }
 
+// ───────── 스테이지 선택 창 (배너 왼쪽 작은 지도 버튼) ─────────
+let stageSel=false,selChap=1,selSub=1;
+const sIdxOf=(ch,sb)=>(ch-1)*SUBS+sb-1,maxChap=()=>Math.floor(p.maxI/SUBS)+1,SELBTN=[94,64,24,24];
+function openStageSel(on){drag=null;stageSel=on;if(on){selChap=p.chap;selSub=p.sub;charOpen=false}}
+function mapIcon(x,y,s=1){at(x,y,s,()=>{poly([-8,-6,-3,-8,3,-6,8,-8,8,6,3,8,-3,6,-8,8],'#f4e2b0',OL,1.4);line([-3,-8,-3,6],'#b89a60',1);line([3,-6,3,8],'#b89a60',1);c.beginPath();c.moveTo(-6,4);c.quadraticCurveTo(-2,-2,2,2);c.quadraticCurveTo(5,4,5,-3);paint(null,'#c8602a',1.2);line([3.5,-5,6.5,-2],'#e02a1a',1.4);line([6.5,-5,3.5,-2],'#e02a1a',1.4)})}
+function stageSelBtn(){let [x,y,w,h]=SELBTN;box(x,y,w,h,6,grad(y,y+h,'#6a4628','#3a2416'),'#e8c07a',1.6);box(x+2,y+2,w-4,h*.4,4,'#ffffff1e');mapIcon(x+w/2,y+h/2,.95)}
+function thumb(th,x,y,w,h,r=6){
+ let k='bg_stage'+(th+1),src=ready(k)?IMG[k]:bgFor(th),nw=src.naturalWidth||src.width,nh=src.naturalHeight||src.height,s=Math.max(w/nw,h/nh),sw=w/s,sh=h/s,sy=ready(k)?(nh-sh)/2:nh*.42-sh/2;
+ c.save();c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h);c.clip();c.drawImage(src,(nw-sw)/2,clamp(sy,0,nh-sh),sw,sh,x,y,w,h);c.restore();box(x,y,w,h,r,null,OL,1.4)
+}
+function selGeo(){
+ let pages=Math.max(1,Math.ceil(maxChap()/5)),page=Math.floor((selChap-1)/5),cw=(450-88-24)/5;
+ return {pages,page,cards:[0,1,2,3,4].map(i=>({ch:page*5+i+1,r:[44+i*(cw+6),168,cw,92]})),tiles:Array.from({length:SUBS},(_,i)=>({sb:i+1,r:[34+(i%5)*78,430+Math.floor(i/5)*70,72,62]})),prev:[18,196,22,36],next:[410,196,22,36],close:[404,118,30,30],enter:[125,640,200,44]}
+}
+function stageSelView(){
+ c.save();c.globalAlpha=.6;box(-OX,-EX,W,H+EX,0,'#000');c.restore()
+ let G=selGeo(),th=(selChap-1)%5,mc=maxChap(),cur=sIdxOf(p.chap,p.sub);
+ box(14,126,422,604,16,grad(126,730,'#5a3c26','#3a2416','#2e1c10'),'#c8955a',2.4);box(20,132,410,592,12,null,'#e8c07a55',1.2)
+ poly([120,108,330,108,346,124,330,140,120,140,104,124],grad(108,140,'#f4d494','#c8955a'),OL,2);txt('스테이지 선택',225,125,19,'#4a2a10','center',900,'#fff3c8',2);mapIcon(140,124,1)
+ {let [x,y,w,h]=G.close;oval(x+w/2,y+h/2,15,15,grad(y,y+h,'#6a4628','#3a2416'),'#e8c07a',2);line([x+9,y+9,x+w-9,y+h-9],'#fff3dc',3);line([x+w-9,y+9,x+9,y+h-9],'#fff3dc',3)}
+ for(let [r,d] of [[G.prev,-1],[G.next,1]]){let ok=d<0?G.page>0:G.page<G.pages-1,[x,y,w,h]=r,m=x+w/2;c.save();c.globalAlpha=ok?1:.3;poly(d<0?[m+5,y+6,m-6,y+h/2,m+5,y+h-6]:[m-5,y+6,m+6,y+h/2,m-5,y+h-6],null,'#ffe9c0',3.5);c.restore()}
+ for(let {ch,r:[x,y,w,h]} of G.cards){
+  let lock=ch>mc,on=ch===selChap,t=(ch-1)%5,done=Math.min(SUBS,Math.max(0,p.maxI-sIdxOf(ch,1)));
+  if(on){c.save();c.shadowColor='#ffd23a';c.shadowBlur=12}box(x,y,w,h,8,grad(y,y+h,'#4a3220','#2a1a10'),on?'#ffd23a':'#8a6a4a',on?2.6:1.4);if(on)c.restore()
+  thumb(t,x+4,y+16,w-8,40,5);if(lock){box(x+4,y+16,w-8,40,5,'#000a');lock2(x+w/2,y+36,.8)}
+  box(x+w/2-24,y-6,48,18,5,on?grad(y-6,y+12,'#ffe07a','#e0a030'):grad(y-6,y+12,'#8a6a4a','#5a4030'),OL,1.2);txt(ch+'챕터',x+w/2,y+3,10.5,on?'#3a2010':'#fff3dc','center',900)
+  fit(THEMES[t].n,x+w/2,y+67,w-6,10.5,lock?'#a89880':'#fff','center',900,OL,2);fit(lock?'잠김':done>=SUBS?'클리어':'진행 중: '+(p.chap===ch?p.sub:done+1)+'/10',x+w/2,y+82,w-6,9.5,lock?'#8a7a6a':done>=SUBS?'#8aff7a':'#ffd87a','center',800)
+ }
+ box(28,276,394,436,12,grad(276,712,'#f0dcb0','#e0c490'),'#a8743c',1.8)
+ poly([96,272,354,272,366,286,354,300,96,300,84,286],grad(272,300,'#6a4628','#3a2416'),'#e8c07a',1.6);fit('제 '+selChap+' 챕터 : '+THEMES[th].n,225,287,250,14,'#fff3dc','center',900,OL,2.4)
+ thumb(th,40,308,370,72,8)
+ let done=Math.min(SUBS,Math.max(0,p.maxI-sIdxOf(selChap,1)));txt('진행도: '+done+' / '+SUBS,150,398,13,'#4a2a10','center',900);box(212,393,170,10,5,'#00000030','#8a5a2a',1);box(212,393,170*done/SUBS,10,5,grad(393,403,'#ffe07a','#e09020'))
+ for(let {sb,r:[x,y,w,h]} of G.tiles){
+  let i=sIdxOf(selChap,sb),lock=i>p.maxI,clr=i<p.maxI,now=i===cur,on=sb===selSub&&!lock,boss=sb===SUBS,m=x+w/2;
+  if(on){c.save();c.shadowColor='#ffd23a';c.shadowBlur=12}
+  box(x,y,w,h,8,boss?grad(y,y+h,lock?'#6a2a22':'#c83a2a','#5a1410'):lock?grad(y,y+h,'#5a4a3e','#3a2e26'):grad(y,y+h,'#7a5434','#4a3220'),on?'#ffd23a':boss?'#ff8a6a':'#2b1e16',on?2.8:1.6);if(on)c.restore();box(x+3,y+3,w-6,h*.35,6,'#ffffff14')
+  txt(selChap+'-'+sb,m,y+15,15,lock?'#c8b8a8':'#fff','center',900,OL,2.6)
+  if(boss){at(m,y+35,1,()=>{oval(0,0,9,8,'#f4e8d8',OL,1.4);oval(-3.5,-1,2.4,2.8,'#3a1010');oval(3.5,-1,2.4,2.8,'#3a1010');box(-4,5,8,4,1,'#f4e8d8',OL,1);poly([-8,-5,-12,-12,-5,-7],'#f4e8d8',OL,1);poly([8,-5,12,-12,5,-7],'#f4e8d8',OL,1)});txt('[BOSS]',m,y+53,9.5,'#ffe0d0','center',900,OL,2)}
+  else if(lock)lock2(m,y+40,.62);else if(clr){txt('✓ 클리어',m,y+44,11,'#8aff7a','center',900,OL,2.4)}else txt('현재 진행',m,y+44,11,'#ffe07a','center',900,OL,2.4)
+  if(lock&&boss)lock2(x+w-12,y+12,.4)
+ }
+ {let y=578,k=sIdx(),bi=sIdxOf(selChap,selSub),kk=bi/2,boss=selSub===SUBS,g=Math.round((60+20*selSub)*1.2**kk)*(boss?3:1),tk=GCATS[(selSub-1)%3];
+  box(40,y-8,370,52,10,'#00000018','#a8743c88',1);txt('스테이지 '+selChap+'-'+selSub+' 보상',225,y+3,11.5,'#6a3a18','center',900)
+  let items=[['coin','골드 +'+fmt(g)],['tk','뽑기권 +1'],...(boss?[['gem','다이아 +50']]:[]),['exp','적 처치 EXP']],w=360/items.length;
+  items.forEach(([t,s2],i)=>{let x=45+i*w+12,yy=y+26;if(t==='coin')coin(x,yy,7);else if(t==='gem')gem(x,yy,8);else if(t==='tk')ticket(x+4,yy,TKC[tk]);else{box(x-11,yy-8,24,16,4,'#5a8a3a',OL,1);txt('EXP',x+1,yy+.5,7.5,'#fff','center',900)}fit(s2,x+(t==='tk'?22:14),yy+.5,w-30,10.5,'#4a2a10','left',900)})
+ }
+ {let [x,y,w,h]=G.enter;box(x,y,w,h,14,grad(y,y+h,'#ffe07a','#f0a020','#c87010'),OL,2);box(x+4,y+4,w-8,h*.36,10,'#ffffff50');poly([x+52,y+13,x+52,y+h-13,x+68,y+h/2],'#5a2a08');txt(selChap===p.chap&&selSub===p.sub?'계속 전투':'전투 입장',x+w/2+12,y+h/2+1,18,'#4a2208','center',900,'#fff3c8',1.5)
+  for(let s2 of [-1,1])at(x+w/2+s2*(w/2+14),y+h/2,1,()=>{for(let k=0;k<3;k++)poly([0,-8+k*6,s2*(14-k*3),-12+k*7,s2*(18-k*4),-4+k*6],'#f0dca0',OL,1.2)})}
+ txt('선택한 스테이지로 전투를 시작합니다',225,702,10.5,'#6a4a2a','center',800)
+}
+function lock2(x,y,s){at(x,y,s,()=>{c.beginPath();c.arc(0,-6,7,Math.PI,0);paint(null,'#d8d0c0',3.2);box(-10,-6,20,16,3,grad(-6,10,'#e8e0d0','#a8a090'),OL,1.4);oval(0,1,2.4,2.4,'#3a3028')})}
+function stageSelTap(x,y){
+ let G=selGeo(),inR=r=>x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3];
+ if(inR(G.close)||y<100||y>740)return openStageSel(false)
+ if(inR(G.prev)&&G.page>0){selChap=(G.page-1)*5+1;selSub=selChap===p.chap?p.sub:1;return}
+ if(inR(G.next)&&G.page<G.pages-1){selChap=(G.page+1)*5+1;selSub=selChap===p.chap?p.sub:1;return}
+ for(let {ch,r} of G.cards)if(inR(r)){if(ch>maxChap())return toast('이전 챕터 보스를 쓰러뜨리면 열립니다');selChap=ch;let top=Math.min(SUBS,p.maxI-sIdxOf(ch,1)+1);selSub=ch===p.chap?p.sub:Math.max(1,Math.min(SUBS,top));beep(560,760,.05);return}
+ for(let {sb,r} of G.tiles)if(inR(r)){if(sIdxOf(selChap,sb)>p.maxI)return toast('이전 스테이지를 클리어하면 열립니다');selSub=sb;beep(560,760,.05);return}
+ if(inR(G.enter)){openStageSel(false);if(selChap===p.chap&&selSub===p.sub)return;p.chap=selChap;p.sub=selSub;save();resetWave();bannerFx={t:'STAGE '+p.chap+'-'+p.sub,sub:THEMES[theme()].n+(isBossStage()?' · 보스전':''),life:2};beep(523,1046,.25)}
+}
 // ───────── 캐릭터 · 장비 창 (전장에는 새총만 설치, 캐릭터는 여기와 프로필에만) ─────────
 function openChar(on){drag=null;charOpen=on;if(on&&!CATS.includes(etab))etab='s';pScroll.equip=0}
 function rarFrame(x,y,w,h,r,owned,rad=6){
@@ -1280,7 +1363,7 @@ function applyLayout(force){
  if(k===layoutKey&&!force)return;
  layoutKey=k;[,W,H]=LAYOUTS[k];OX=(W-450)/2;EX=H-800;
  canvas.width=W*2;canvas.height=H*2;c=canvas.getContext('2d');c.setTransform(2,0,0,2,0,0);
- $('main').style?.setProperty('--arn',W/H);landscape();
+ $('main').style?.setProperty('--arn',W/H);BGS.length=0;
  drag=null;shots=[];pshots=[];for(let e of mobs){e.x=clamp(e.x,91,W-91);e.y=Math.min(e.y,GY()-e.r)}
 }
 window.onresize=()=>{if((p.ratio||'auto')==='auto')applyLayout()}
@@ -1334,7 +1417,9 @@ function point(e){let r=canvas.getBoundingClientRect();return [(e.clientX-r.left
 canvas.onpointerdown=e=>{
  if(drag||!modal.hidden||e.button!==0)return;
  let [sx,sy]=point(e),x=sx-OX,y=sy-EX;beep(290,340,.04,'sine',.015)
+ if(stageSel)return stageSelTap(x,sy-EX/2)
  if(charOpen&&y<NAVTOP)return charTap(x,sy-EX/2)
+ if(mode==='stage'&&x>=SELBTN[0]-6&&x<=SELBTN[0]+SELBTN[2]+6&&sy>=SELBTN[1]-4&&sy<=SELBTN[1]+SELBTN[3]+4)return openStageSel(true)
  if((sx<172&&sy<66)||sy<TOPH+2){
   if(sx<172)return openChar(true)
   if(x>=hudPills()[0]-4&&x<378+OX)return shop(true)
@@ -1373,7 +1458,7 @@ canvas.onpointerup=e=>{
 canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(drag?.pointer===e.pointerId)drag=null}
 document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;
- if(!modal.hidden){if(p.hp>0)modal.hidden=true}else if(shopping)shop(false);else if(charOpen)charOpen=false;else if(opened)opened=false
+ if(!modal.hidden){if(p.hp>0)modal.hidden=true}else if(stageSel)openStageSel(false);else if(shopping)shop(false);else if(charOpen)charOpen=false;else if(opened)opened=false
 })
 window.onblur=()=>{drag=null;save()}
 canvas.onwheel=e=>{if(!opened||charOpen||shopping||!modal.hidden)return;let [,sy]=point(e);if(sy-EX<panelTop())return;pScroll[view]=clamp((pScroll[view]||0)+e.deltaY*.6,0,panelMax());e.preventDefault?.()}
