@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V9.5</title>
+<title>새총 키우기 · V9.6</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -14,6 +14,9 @@ button:active{transform:scale(.96)}button:disabled{background:#d9d2c6!important;
 [hidden]{display:none!important}
 section .menu button{display:flex;justify-content:space-between;align-items:center;width:100%;margin:2.2cqw 0 0;padding:3.6cqw 5cqw;font-size:4.4cqw}section .menu button span{font-weight:700;color:#7a5a3a;font-size:3.6cqw}section .opts button{width:30%;margin:2cqw 1%;padding:3.4cqw 0;font-size:4cqw}section .sub{font-size:3.1cqw;color:#8a6a4a;margin-top:2cqw}section .link{background:none;box-shadow:none;color:#9a6a4a;text-decoration:underline;font-size:3.1cqw;padding:1cqw;margin-top:3cqw}
 section{display:flex;flex-direction:column;background:linear-gradient(#fff8ea,#f3e4c8);border:.8cqw solid #7a5232;border-radius:6cqw;width:88%;max-height:90%;overflow:hidden;padding:5cqw 4cqw;line-height:1.75;color:#5a4030;animation:up .22s ease-out}
+section .mx{position:absolute;right:3cqw;top:3cqw;margin:0;width:8cqw;height:8cqw;padding:0;border-radius:50%;font-size:4cqw;line-height:1;background:linear-gradient(#6a4628,#3a2416);color:#fff3dc;box-shadow:none}section{position:relative}
+.jgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2cqw}.jgrid .jm{margin:0;display:flex;flex-direction:column;align-items:center;gap:.6cqw;padding:2cqw 1cqw;background:linear-gradient(180deg,#4b3322,#362316);border:.4cqw solid #a8834d;border-radius:2.4cqw;color:#fff7e6;position:relative}.jgrid .jm.on{border-color:#ffd84d;box-shadow:0 0 2.4cqw #ffd84d88}.jgrid .jm img,.jgrid .jm canvas{width:100%;height:24cqw;object-fit:contain;object-position:bottom center}.jgrid .jm b{font-size:4cqw}.jgrid .jm i{font-style:normal;color:#e6c373;font-size:2.8cqw}.jgrid .jm small{color:#9be564;font-size:2.5cqw;font-weight:800;line-height:1.3}.jgrid .jm em{position:absolute;top:1.4cqw;left:1.4cqw;font-style:normal;font-size:2.4cqw;background:#2a8a3a;border:1px solid #9affaa;border-radius:1cqw;padding:0 1.2cqw}
+.advl{display:flex;flex-direction:column;gap:1.4cqw;text-align:left}.adv{display:flex;align-items:center;gap:2cqw;background:#fff3d8;border:.4cqw solid #d8b88a;border-radius:2.4cqw;padding:1.6cqw 2.4cqw;font-size:3.1cqw}.adv b{width:18cqw;flex:none}.adv span{flex:1;min-width:0;color:#7a5a3a;font-size:2.8cqw}.adv.done b{color:#2a8a3a}.adv.next b{color:#c86a00}.adv button{margin:0;padding:1.4cqw 3cqw;font-size:3cqw}.adv em{font-style:normal;font-weight:800;color:#2a8a3a}.adv em.lk{color:#9a8a7a}
 section .body{overflow:auto;min-height:0;flex:1 1 auto}section .foot{flex:none;border-top:.4cqw solid #d8b88a;margin-top:2cqw;padding-top:1cqw}
 .ratio button{padding:1.6cqw 2.4cqw;margin:1.2cqw .5cqw 0;font-size:3.1cqw}
 h2{margin:0 0 2.5cqw;color:#3a2010;font-size:5cqw}section button{margin:3.5cqw .8cqw 0}
@@ -1635,6 +1638,19 @@ function eqInit(){
 #equipUI .free{display:flex;flex-direction:column;align-items:center;gap:2cqw;padding-top:1cqw}#equipUI .fslots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2cqw;width:100%}
 #equipUI .fs{position:relative;aspect-ratio:1/1;max-height:15cqw;background:#2e1c10d8;border:.45cqw solid #7a5232;border-radius:2cqw;display:flex;align-items:flex-end;justify-content:center;padding-bottom:1.2cqw;color:#e8d4b0;font-weight:900;font-size:2.8cqw}#equipUI .fs .lk{position:absolute;left:50%;top:42%;width:34%;transform:translate(-50%,-50%)}
 #equipUI .fmsg{text-align:center;font-weight:900;font-size:3.8cqw;color:#4a2a10;background:#fff3dccc;border:.4cqw solid #a8743c;border-radius:2cqw;padding:1.6cqw 4cqw}#equipUI .fmsg small{font-size:3cqw;color:#7a5a3a}
+#equipUI .jbody.jfull{padding:0;overflow:hidden}
+#equipUI .jwrap{display:flex;gap:2.4cqw;height:100%;align-items:stretch;padding:2.2cqw 2.6cqw;box-sizing:border-box}
+#equipUI .jl{width:44%;display:flex;flex-direction:column;gap:1.8cqw;min-width:0}
+#equipUI .jcard{flex:1;min-height:0;display:flex;align-items:center;background:linear-gradient(180deg,#4b3322 0%,#362316 100%);border:1.5px solid #a8834d;box-shadow:inset 0 0 0 2px #2a1a10,inset 0 0 0 3px rgba(210,170,100,.45);border-radius:8px;overflow:hidden}
+#equipUI .jcard .pic{width:48%;height:100%;display:flex;align-items:center;justify-content:center}#equipUI .jcard .pic img,#equipUI .jcard .pic canvas{object-fit:contain;object-position:bottom center;height:90%;width:100%}
+#equipUI .jcard .txt{width:52%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqw;text-align:center;min-width:0}
+#equipUI .jcard .txt b{color:#fff7e6;font-size:clamp(16px,4.4cqw,20px);font-weight:800;text-shadow:0 1.5px 2px #0009;white-space:nowrap}#equipUI .jcard .txt i{font-style:normal;color:#e6c373;font-size:clamp(11px,3cqw,13px);font-weight:700}
+#equipUI .jbtn{all:unset;box-sizing:border-box;cursor:pointer;height:clamp(34px,4.6dvh,42px);flex:none;display:flex;align-items:center;justify-content:center;color:#fff7e6;font-weight:900;font-size:clamp(14px,4cqw,17px);text-shadow:0 1.5px 2px rgba(0,0,0,.85);background:linear-gradient(180deg,#b87a3d 0%,#875222 100%);border:1.5px solid #3c2210;border-radius:7px;box-shadow:inset 0 1.5px 0 #ffd7a066,0 1.5px 0 #0006}
+#equipUI .jbtn:disabled{filter:grayscale(.7) brightness(.7);cursor:default}
+#equipUI .jr{flex:1;min-width:0;background:#3d281a;border:1.5px solid #8c6943;box-shadow:inset 0 2px 6px rgba(0,0,0,.45);border-radius:8px;padding:2.2cqw 2.6cqw;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+#equipUI .jtop2{flex:1;min-height:0;overflow:hidden}#equipUI .jh2{color:#f0c45c;font-weight:800;font-size:clamp(11.5px,3.1cqw,13px);margin-bottom:3px}#equipUI .js{color:#9be564;font-weight:800;font-size:clamp(11px,2.95cqw,12.5px);margin-bottom:3px}#equipUI .jdsc{word-break:keep-all;color:#f3e8d5;font-size:clamp(10px,2.7cqw,11.5px);line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+#equipUI .jnext{display:flex;align-items:center;justify-content:space-between;gap:2cqw;border-top:1px solid rgba(212,175,112,.22);padding-top:6px}#equipUI .jnext{flex:none}#equipUI .jnext span{word-break:keep-all;color:#e0c285;font-size:clamp(10px,2.7cqw,11.5px);min-width:0;line-height:1.3}
+#equipUI .jnext button{all:unset;cursor:pointer;flex:none;padding:.8cqw 2.6cqw;border-radius:1.6cqw;font-size:11.5px;font-weight:900;color:#f3e8d5;background:#5a3c26;border:1px solid #a8834d}#equipUI .jnext button.go{color:#3a2010;background:linear-gradient(#ffe07a,#f0a020);border-color:#5a3410;animation:pulse 1s infinite}
 #equipUI .etext .stx{color:#FFD84D;letter-spacing:-1px;margin-left:1cqw;font-size:3cqw}
 #equipUI .slot.lock{cursor:default}
 #equipUI .slot.lock::after{content:'';position:absolute;inset:12%;background:#0008;border-radius:8%;pointer-events:none}
@@ -1764,6 +1780,18 @@ function paintJob(sel,job,tier){let el=typeof sel==='string'?$(sel):sel;if(!el?.
 // ───────── 스텟 패널 (직업 / 능력치 / 해방) HTML ─────────
 let statTab='stat';
 const STAT_TABS=[['job','직업'],['stat','능력치'],['free','해방']];
+const jobStatLine=id=>{let J=JOB_CONFIG[id],t=jobTierOf(id);if(!J)return '';let mul=J.atkMultiplier*(1+(J.tierAtkBonus||0)*t),n=J.projectileCountByTier[t]||1,sp=J.splashRadius?J.splashRadius+(J.splashPerTier||0)*t:0;return '공격력 x'+mul.toFixed(2)+' · '+(sp?'폭발 범위 '+sp:n>1?'발사 '+n+'발':'단발 정밀')};
+function softDialog(title,html){dialog(title,html,btn('닫기','close'));if(modal.dataset)modal.dataset.soft='1';let sec=modal.querySelector?.('section');if(sec)sec.insertAdjacentHTML('afterbegin','<button class="mx" data-action="close" aria-label="닫기">✕</button>')}
+function openJobModal(){
+ if(mode!=='stage')return toast('전직 시험 중에는 바꿀 수 없습니다');
+ softDialog('직업 변경','<div class="jgrid">'+JOB_IDS.map(k=>{let C=JOB_CONFIG[k],t=jobTierOf(k),on=p.job===k,sp=jobSprite(k,t);return '<button class="jm'+(on?' on':'')+'" data-action="'+(on?'close':'jobset:'+k)+'">'+(sp?'<img src="'+sp.src+'" alt="">':'<canvas width="160" height="160" data-mjob="'+k+':'+t+'"></canvas>')+'<b>'+C.name+'</b><i>'+C.tierNames[t]+'</i><small>'+jobStatLine(k)+'</small>'+(on?'<em>장착중</em>':'')+'</button>'}).join('')+'</div>')
+ modal.querySelectorAll?.('canvas[data-mjob]').forEach(el=>{let [k,t]=el.dataset.mjob.split(':');paintJob(el,k,+t)})
+}
+function openAdvModal(){
+ let J=JOB_CONFIG[p.job];if(!J)return openJobModal();let t=curTier();
+ softDialog(J.name+' 전직 퀘스트','<div class="advl">'+JOB_ADVANCEMENT_CONFIG.map(a=>{let done=t>=a.tier,next=t===a.tier-1,ok=next&&p.plv>=a.reqLevel&&mode==='stage';
+  return '<div class="adv'+(done?' done':next?' next':'')+'"><b>'+a.label+'</b><span>Lv.'+a.reqLevel+' · 보스 HP '+fmt(a.bossHp)+' · '+a.timeLimitSec+'초</span>'+(done?'<em>완료 ✓</em>':next?'<button class="gold" data-action="trial:'+a.tier+'"'+(ok?'':' disabled')+'>'+(ok?'도전':'Lv.'+a.reqLevel+' 필요')+'</button>':'<em class="lk">잠김</em>')+'</div>'}).join('')+'</div>')
+}
 const jobPic=(id,t,cls,sz)=>{let sp=jobSprite(id,t);return sp?'<img class="jimg '+cls+'" src="'+sp.src+'" alt="">':'<canvas class="'+cls+'" width="'+sz+'" height="'+sz+'" data-job="'+(id||'')+':'+t+'"></canvas>'};
 function statBuild(){
  let tabs='',compact=statTab==='stat',sm=true; // 스텟 패널은 세 탭 모두 같은 낮은 높이 (탭 바 + 안쪽 스크롤)
@@ -1771,15 +1799,16 @@ function statBuild(){
   tabs+='<button class="etab'+(on?' on active':'')+(img?' img':'')+(sm?' sm':'')+'" data-action="st:'+k+'" style="height:'+(h/W*100)+'cqw'+(img?';--bg:url('+UI_ASSETS[key]+')':'')+'"><span>'+n+'</span></button>'}
  let pimg=uiOk('panelParchment'),body='';
  if(statTab==='job'){
-  let J=JOB_CONFIG[p.job],t=curTier();
-  body+='<div class="jtop">'+jobPic(p.job,t,'jfig',280)+'<div class="jinfo">'+(J?'<b>'+J.name+' <i>'+J.tierNames[t]+'</i></b><small>'+J.desc+'</small><small class="g">'+jobSummary()+'</small><small>'+J.tierBonusDesc+'</small>':'<b>직업 없음</b><small>아래에서 직업을 하나 고르세요. 직업마다 새총 쏘는 방식이 달라집니다.</small>')+'</div></div>'
-  body+='<div class="jsel">'+JOB_IDS.map(k=>{let C=JOB_CONFIG[k];return '<button class="jc'+(p.job===k?' on':'')+'" data-action="job:'+k+'">'+jobPic(k,jobTierOf(k),'',120)+'<b>'+C.name+'</b><small>'+C.desc+'</small></button>'}).join('')+'</div>'
-  body+='<div class="jadv"><div class="jh">전직 퀘스트</div>'+JOB_ADVANCEMENT_CONFIG.map(a=>{let done=t>=a.tier,next=t===a.tier-1,ok=next&&p.job&&p.plv>=a.reqLevel;
-   return '<div class="jq'+(done?' done':next?' next':'')+'"><span class="jt">'+a.label+'</span><span class="jd">'+(done?'완료 ✓':'Lv.'+a.reqLevel+' · 보스 HP '+fmt(a.bossHp)+' · '+a.timeLimitSec+'초')+'</span>'+(done?'':next?'<button data-action="trial:'+a.tier+'"'+(ok?'':' disabled')+'>'+(ok?'시험 도전':p.job?'Lv.'+a.reqLevel+' 필요':'직업 선택')+'</button>':'<span class="jl">잠김</span>')+'</div>'}).join('')+'</div>'
+  // 좌: 현재 직업 카드 + 직업변경 / 우: 직업 설명 + 다음 전직 (스크롤 없이 한 화면)
+  let J=JOB_CONFIG[p.job],t=curTier(),nx=JOB_ADVANCEMENT_CONFIG[t],busy=mode!=='stage',ok=J&&nx&&p.plv>=nx.reqLevel&&!busy;
+  body='<div class="jwrap"><div class="jl"><div class="jcard"><div class="pic">'+jobPic(p.job,t,'',240)+'</div><div class="txt"><b>'+(J?J.name:'직업 없음')+'</b><i>'+(J?J.tierNames[t]:'직업을 골라 주세요')+'</i></div></div>'
+   +'<button class="jbtn" data-action="jobmodal"'+(busy?' disabled':'')+'>'+(J?'직업변경':'직업 선택')+'</button></div>'
+   +'<div class="jr"><div class="jtop2"><div class="jh2">직업 설명</div>'+(J?'<div class="js">'+jobStatLine(p.job)+'</div><div class="jdsc">'+J.desc+'<br>'+J.tierBonusDesc+'</div>':'<div class="jdsc">저격수·폭격수·산탄수 중 하나를 고르면 새총 쏘는 방식이 바뀝니다.</div>')+'</div>'
+   +'<div class="jnext"><span>'+(!J?'직업을 먼저 고르세요':nx?'다음 전직 : '+nx.label+' (Lv.'+nx.reqLevel+')':'최종 전직 달성')+'</span>'+(J&&nx?'<button class="'+(ok?'go':'')+'" data-action="advmodal">'+(ok?'전직 도전':'전직')+'</button>':'')+'</div></div></div>'
  }else if(statTab==='free'){
   body='<div class="free"><div class="fslots">'+['화염','냉기','번개','독','빛'].map(n=>'<div class="fs">'+LOCK_SVG+'<span>'+n+'</span></div>').join('')+'</div><div class="fmsg">추후 업데이트 예정<br><small>해방 시스템 준비 중입니다</small></div></div>'
  }
- eqUI.innerHTML='<i class="handle"></i><div class="etabs" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+tabs+'</div>'+(compact?'':'<div class="ebody'+(pimg?' img':'')+'"'+(pimg?' style="--bg:url('+UI_ASSETS.panelParchment+')"':'')+'><div class="jbody">'+body+'</div></div>')
+ eqUI.innerHTML='<i class="handle"></i><div class="etabs" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+tabs+'</div>'+(compact?'':'<div class="ebody'+(pimg?' img':'')+'"'+(pimg?' style="--bg:url('+UI_ASSETS.panelParchment+')"':'')+'><div class="jbody'+(statTab==='job'?' jfull':'')+'">'+body+'</div></div>')
  eqUI.querySelectorAll('canvas[data-job]').forEach(el=>{let [k,tt]=el.dataset.job.split(':');paintJob(el,k||null,+tt||0)})
 }
 const NAV_VIEWS=['stat','equip','skill','dungeon','shop'],NAV_NAMES=['스텟','장비','스킬','던전','상점'];
@@ -1808,7 +1837,9 @@ function eqAction(a){
  if(a.startsWith('job:')){let k=a.slice(4);if(p.job===k)return true;if(!p.job){p.job=k;save();beep(530,1040,.15);toast(JOB_CONFIG[k].name+' 선택');return true}
   dialog('직업 변경','<b>'+JOB_CONFIG[p.job].name+'</b> → <b>'+JOB_CONFIG[k].name+'</b><br>전직 단계는 직업마다 따로 저장됩니다. ('+JOB_CONFIG[k].name+': '+JOB_CONFIG[k].tierNames[jobTierOf(k)]+')',btn('취소','close')+btn('변경','jobset:'+k,false,'gold'));return true}
  if(a.startsWith('jobset:')){p.job=a.slice(7);save();modal.hidden=true;beep(530,1040,.15);toast(JOB_CONFIG[p.job].name+'(으)로 변경');return true}
- if(a.startsWith('trial:')){enterTrial(+a.slice(6));return true}
+ if(a.startsWith('trial:')){modal.hidden=true;enterTrial(+a.slice(6));return true}
+ if(a==='jobmodal'){openJobModal();return true}
+ if(a==='advmodal'){openAdvModal();return true}
  if(a.startsWith('ps:')){let k=+a.slice(3);petSlotSel=k;petSel=p.party[k]??-1;beep(560,760,.05);return true}
  if(a.startsWith('pet:')){let id=+a.slice(4);if(petSel===id&&p.pets[id])openPet(id);else if(petSel===id&&msDone(id))claimPet(id);else{petSel=id;beep(560,760,.05)}return true}
  if(a==='pinfo'){if(petSel>=0&&p.pets[petSel])openPet(petSel);return true}
@@ -1825,7 +1856,7 @@ function paintIcon(sel,cat,id){let el=$(sel);if(!el?.getContext)return;let prev=
 // ───────── 모달과 동작 ─────────
 const chipH=(r,t)=>'<span class="chip" style="--rc:'+RC[r]+';color:'+([0,3,5].includes(r)?'#3a2416':'#fff')+(r===5?';box-shadow:0 0 2cqw #ffd86a':'')+'">'+t+'</span>';
 const btn=(t,a,off=false,cls='')=>'<button class="'+cls+'" data-action="'+a+'" '+(off?'disabled':'')+'>'+t+'</button>';
-function dialog(title,msg,buttons){drag=null;modal.innerHTML='<section><h2>'+title+'</h2><div class="body">'+msg+'</div><div class="foot">'+buttons+'</div></section>';modal.hidden=false}
+function dialog(title,msg,buttons){drag=null;if(modal.dataset)modal.dataset.soft='';modal.innerHTML='<section><h2>'+title+'</h2><div class="body">'+msg+'</div><div class="foot">'+buttons+'</div></section>';modal.hidden=false}
 function openItem(cat,id){
  if(cat==='p')return openPet(id);
  sel={cat,id};let lv=p.inv[cat][id],{r,g}=gi(id),chip=chipH(r,RAR[r]+' '+(g+1)+'등급 '+CATN[cat]);
@@ -1861,7 +1892,7 @@ function settings(page){
  if(page==='ratio')return dialog('화면 비율','<div class="opts">'+RATIOS.map(([k,n])=>btn(n,'ratio:'+k,false,(p.ratio||'auto')===k?'gold':'')).join('')+'</div><div class="sub">현재 화면: '+LAYOUTS[layoutKey][0]+((p.ratio||'auto')==='auto'?' (자동 맞춤)':'')+'<br>자동은 기기 화면에 가장 가까운 비율을 고릅니다.</div>',back)
  dialog('설정','<div class="menu">'+btn('음량<span>'+volName()+' ›</span>','set:sound')+btn('언어<span>'+(LANGS.find(o=>o[0]===(p.lang||'ko'))[1])+' ›</span>','set:lang')+btn('화면 비율<span>'+ratioName()+' ›</span>','set:ratio')+btn('관리자 모드<span>'+(p.admin?'ON':'OFF')+' ›</span>','set:admin',false,p.admin?'gold':'')+'</div>'+btn('데이터 초기화','wipe',false,'link')+(storage?'':'<div class="sub">저장소를 쓸 수 없어 현재 세션만 유지됩니다.</div>'),btn('닫기','close',false,'gold'))
 }
-document.addEventListener('click',ev=>action((ev.target?.closest?.('[data-action]')||ev.target)?.dataset?.action))
+document.addEventListener('click',ev=>{if(ev.target===modal&&modal.dataset?.soft==='1'){modal.hidden=true;return}action((ev.target?.closest?.('[data-action]')||ev.target)?.dataset?.action)})
 function action(a){if(!a)return;if(eqAction(a))return;
  if(a==='close')modal.hidden=true
  else if(a==='shop'){modal.hidden=true;if(sel&&GCATS.includes(sel.cat))shopTab='g';shop(true)}
