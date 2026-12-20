@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V9.9</title>
+<title>새총 키우기 · V9.10</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -53,6 +53,7 @@ section .menu button{display:flex;justify-content:space-between;align-items:cent
 .game-modal .menu button{padding:11px 14px;margin:8px 0 0;font-size:4.2cqw}.game-modal .menu button span{color:#6e4e34}
 .game-modal .menu button.gold,.game-modal-row.on,.game-modal .opts button.gold{background:linear-gradient(180deg,#d89b44 0%,#b57727 100%)!important;border:1.5px solid #6e4414!important;color:#2e1808!important}
 .game-modal .menu button.gold span{color:#4a2a10}
+.fs-tag{font-size:2.6cqw;font-weight:800;color:#8a5a2a;background:rgba(160,110,50,.18);border:1px solid rgba(125,86,44,.45);border-radius:1cqw;padding:0 1.2cqw;margin-left:1.6cqw;margin-right:auto;vertical-align:.3cqw}
 .game-modal .opts button{background:rgba(120,82,42,.12);border:1.5px solid rgba(125,86,44,.45);border-radius:7px;box-shadow:none;color:#3b2313}
 .game-modal .card{background:linear-gradient(180deg,#4b3322 0%,#362316 100%);border:2px solid var(--rc,#a8834d);border-radius:9px;color:#fff6e5;box-shadow:inset 0 0 0 2px #2a1a10,0 3px 8px rgba(0,0,0,.3)}.game-modal .card h2{color:#f0c45c}
 .game-modal .cell{background:linear-gradient(180deg,#4b3322,#362316);border:1.5px solid var(--rc,#a8834d);border-radius:7px;color:#fff6e5}
@@ -85,6 +86,29 @@ h2{margin:0 0 2.5cqw;color:#3a2010;font-size:5cqw}section button{margin:3.5cqw .
 <main><canvas width="900" height="1600" aria-label="새총 키우기 전장"></canvas>
 <div id="modal" hidden></div><div id="toast"></div></main>
 <script>
+// ═════════ [임시: 앱 출시 후 제거] 웹 전체화면 토글 — 시작 ═════════
+// 제거 방법: ① 이 블록 전체 삭제  ② 설정 팝업의 `+WebFS.row()`  ③ action()의 `if(WebFS.action(a))return;`  (검색어: WebFS)
+// [임시: 앱 출시 후 제거] 웹 브라우저용 전체화면 버튼 노출 여부 (false로 바꾸면 숨김)
+const ENABLE_WEB_FULLSCREEN = true;
+const WebFS={
+ el:()=>document.documentElement,
+ supported(){if(typeof document==='undefined')return false;let e=this.el();return !!(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&!!(e.requestFullscreen||e.webkitRequestFullscreen)},
+ active(){return typeof document!=='undefined'&&!!(document.fullscreenElement||document.webkitFullscreenElement)},
+ async toggle(){
+  if(!this.supported())return toast('이 브라우저는 전체화면을 지원하지 않습니다 (iPhone은 공유 → 홈 화면에 추가)');
+  try{if(this.active())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+   else{let e=this.el();await (e.requestFullscreen||e.webkitRequestFullscreen).call(e,{navigationUI:'hide'});try{await screen.orientation?.lock?.('portrait')}catch{}}}
+  catch{toast('전체화면을 바꾸지 못했습니다')}
+ },
+ row(){if(!ENABLE_WEB_FULLSCREEN)return '';let on=this.active();return btn('전체화면 <small class="fs-tag">웹 테스트</small><span>'+(!this.supported()?'미지원':on?'ON':'OFF')+' ›</span>','webFullscreen',false,on?'gold':'')},
+ action(a){if(a!=='webFullscreen')return false;if(ENABLE_WEB_FULLSCREEN)this.toggle();return true},
+ init(){if(!ENABLE_WEB_FULLSCREEN||typeof document==='undefined'||!document.addEventListener)return;
+  // 전체화면이 바뀌면(ESC·뒤로가기 포함) 열려 있는 설정 팝업의 ON/OFF 표시만 갱신
+  const sync=()=>{let b=document.querySelector?.('#modal:not([hidden]) [data-action="webFullscreen"]');if(!b)return;let on=this.active();b.classList.toggle('gold',on);b.classList.toggle('game-btn-primary',on);let sp=b.querySelector('span');if(sp)sp.textContent=(on?'ON':'OFF')+' ›'};
+  document.addEventListener('fullscreenchange',sync);document.addEventListener('webkitfullscreenchange',sync)}
+};
+WebFS.init();
+// ═════════ [임시: 앱 출시 후 제거] 웹 전체화면 토글 — 끝 ═════════
 'use strict';
 // ───────── 외부 이미지 에셋 (GitHub에서 ./images/ 파일만 바꿔도 바로 적용) ─────────
 // 파일이 없거나 아직 불러오지 못했으면 기존 Canvas 그림으로 대신 그립니다.
@@ -2017,10 +2041,10 @@ function settings(page){
  if(page==='sound')return dialog('음량','<div class="opts">'+VOLS.map(([v,n])=>btn(n,'vol:'+v,false,(p.vol??(p.mute?0:.7))===v?'gold':'')).join('')+'</div><div class="sub">효과음 크기를 고릅니다.</div>',back)
  if(page==='lang')return dialog('언어','<div class="opts">'+LANGS.map(([k,n])=>btn(n,'lang:'+k,k!=='ko',(p.lang||'ko')===k?'gold':'')).join('')+'</div><div class="sub">English는 준비 중입니다.</div>',back)
  if(page==='ratio')return dialog('화면 비율','<div class="opts">'+RATIOS.map(([k,n])=>btn(n,'ratio:'+k,false,(p.ratio||'auto')===k?'gold':'')).join('')+'</div><div class="sub">현재 화면: '+LAYOUTS[layoutKey][0]+((p.ratio||'auto')==='auto'?' (자동 맞춤)':'')+'<br>자동은 기기 화면에 가장 가까운 비율을 고릅니다.</div>',back)
- dialog('설정','<div class="menu">'+btn('음량<span>'+volName()+' ›</span>','set:sound')+btn('언어<span>'+(LANGS.find(o=>o[0]===(p.lang||'ko'))[1])+' ›</span>','set:lang')+btn('화면 비율<span>'+ratioName()+' ›</span>','set:ratio')+btn('관리자 모드<span>'+(p.admin?'ON':'OFF')+' ›</span>','set:admin',false,p.admin?'gold':'')+'</div>'+btn('데이터 초기화','wipe',false,'link')+(storage?'':'<div class="sub">저장소를 쓸 수 없어 현재 세션만 유지됩니다.</div>'),btn('닫기','close',false,'gold'))
+ dialog('설정','<div class="menu">'+btn('음량<span>'+volName()+' ›</span>','set:sound')+btn('언어<span>'+(LANGS.find(o=>o[0]===(p.lang||'ko'))[1])+' ›</span>','set:lang')+btn('화면 비율<span>'+ratioName()+' ›</span>','set:ratio')+btn('관리자 모드<span>'+(p.admin?'ON':'OFF')+' ›</span>','set:admin',false,p.admin?'gold':'')+WebFS.row()+'</div>'+btn('데이터 초기화','wipe',false,'link')+(storage?'':'<div class="sub">저장소를 쓸 수 없어 현재 세션만 유지됩니다.</div>'),btn('닫기','close',false,'gold'))
 }
 document.addEventListener('click',ev=>{if(ev.target===modal){let d=modal.dataset?.dismiss;if(d)action(d);return}action((ev.target?.closest?.('[data-action]')||ev.target)?.dataset?.action)})
-function action(a){if(!a)return;if(eqAction(a))return;
+function action(a){if(!a)return;if(WebFS.action(a))return;if(eqAction(a))return;
  if(a==='close')modal.hidden=true
  else if(a==='shop'){modal.hidden=true;if(sel&&GCATS.includes(sel.cat))shopTab='g';shop(true)}
  else if(a.startsWith('pull:')){let [,n,k]=a.split(':');modal.hidden=true;pull(+n,false,k)}
