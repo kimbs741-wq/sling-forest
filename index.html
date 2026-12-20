@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V8.4</title>
+<title>새총 키우기 · V8.5</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -246,6 +246,20 @@ function openPet(id){
  dialog(PETS[id][0],'<div class="card" style="--rc:#9affaa"><canvas id="reward0" width="160" height="160"></canvas><h2>Lv.'+q.lv+' / '+PETMAX+'</h2>'+(max?'최대 레벨':'경험치 '+fmt(q.xp)+' / '+fmt(needPet(q.lv)))+'</div><div class="stat">현재: '+petText(id,q.lv)+(max?'':'<br>다음: '+petText(id,q.lv+1))+'</div>출전 '+p.party.length+' / '+petSlots()+' · 출전 칸은 Lv.10, Lv.20에 늘어납니다.<br>출전한 펫은 플레이어가 얻는 경험치를 똑같이 받아 레벨업합니다.',btn('닫기','close')+btn(on?'출전 해제':full?'출전 칸 가득':'출전','petgo',full,'gold'))
  paintIcon('#reward0','p',id)
 }
+// ───────── 새총·탄환 3개 합성 (★1→★5, 노말 ★5 → 레어 ★1 … 레전더리 ★5까지 30단계) ─────────
+const MERGE_CATS=['s','a'],MERGE_N=3,MERGE_TOP=29;
+const cntOf=(cat,id)=>p.cnt?.[cat]?.[id]||0,starsOf=id=>id%5+1,starTxt=id=>'★'.repeat(starsOf(id));
+const canMerge=(cat,id)=>MERGE_CATS.includes(cat)&&id>=0&&id<MERGE_TOP&&!!p.inv[cat][id]&&cntOf(cat,id)>=MERGE_N;
+const mergeable=cat=>Object.keys(p.inv[cat]||{}).map(Number).filter(id=>canMerge(cat,id)).length;
+function mergeOne(cat,id,quiet){
+ if(!canMerge(cat,id))return false;let nx=id+1;p.cnt[cat][id]-=MERGE_N;p.cnt[cat][nx]=(p.cnt[cat][nx]||0)+1;if(!p.inv[cat][nx])p.inv[cat][nx]=1
+ if(!quiet){save();[523,784,1046].forEach((a,i)=>beep(a,a*1.02,.2,'sine',.08,i*.07));toast(gname(cat,id)+'('+starTxt(id)+') 3개 → '+gname(cat,nx)+'('+starTxt(nx)+') 1개 업그레이드!')}
+ return true
+}
+function mergeAll(cat){
+ let n=0,top=-1;for(let id=0;id<MERGE_TOP;id++)while(canMerge(cat,id)){mergeOne(cat,id,true);n++;top=id+1}
+ if(!n)return toast('합성할 수 있는 장비가 없습니다');save();[523,659,784,1046].forEach((a,i)=>beep(a,a*1.02,.22,'sine',.08,i*.07));toast('일괄 합성 '+n+'회 · 최고 '+RAR[gi(top).r]+' '+starTxt(top)+' '+gname(cat,top))
+}
 const tkSum=()=>p.tk.s+p.tk.a+p.tk.w;
 const gearCost=(cat,id)=>Math.round(40*(1+id*.35)*1.13**((p.inv[cat][id]||1)-1));
 const SN=['공격력','발사 속도','벽맞고 반사확률','치명타확률','조준능력'],CAP=[999,75,63,90,30],CB=[25,30,40,35,40];
@@ -372,12 +386,12 @@ const E={r:[0,22,26,24,28,53,22,52],hp:[0,40,70,85,110,1100,1,1],dmg:[0,20,28,30
 
 // ───────── 저장 (V1~V4와 같은 키, V5로 이전) ─────────
 const key='slingForestV1';
-const initial=()=>({v:8,gold:100,gems:0,tk:{s:3,a:3,w:3},ads:{s:3,a:3,w:3},pets:{},party:[],ms:{kills:0,boss:0,clears:0,ups:0,dun:0,ads:0},exp:0,plv:1,level:[0,0,0,0,0],inv:{s:{0:1},a:{0:1},p:{},w:{0:1}},eq:{s:0,a:0,p:-1,w:0},sk:[0,0,0,0,0,0,0,0],slots:[0,1,2],hp:800,chap:1,sub:1,maxI:0,mute:false,ratio:'auto',vol:.7,lang:'ko',mail:[{t:'새총 키우기 V5에 오신 것을 환영합니다',gems:300,tickets:2}],day:'',keys:{g:2,c:2,x:2,w:2},best:{g:0,c:0,x:0,w:0},draws:0});
+const initial=()=>({v:9,cnt:{s:{0:1},a:{0:1}},gold:100,gems:0,tk:{s:3,a:3,w:3},ads:{s:3,a:3,w:3},pets:{},party:[],ms:{kills:0,boss:0,clears:0,ups:0,dun:0,ads:0},exp:0,plv:1,level:[0,0,0,0,0],inv:{s:{0:1},a:{0:1},p:{},w:{0:1}},eq:{s:0,a:0,p:-1,w:0},sk:[0,0,0,0,0,0,0,0],slots:[0,1,2],hp:800,chap:1,sub:1,maxI:0,mute:false,ratio:'auto',vol:.7,lang:'ko',mail:[{t:'새총 키우기 V5에 오신 것을 환영합니다',gems:300,tickets:2}],day:'',keys:{g:2,c:2,x:2,w:2},best:{g:0,c:0,x:0,w:0},draws:0});
 function petMig(n,o){
  let t=o.tickets??3;n.tk=Object.assign({s:t,a:t,w:t},o.tk);n.ads=Object.assign({s:3,a:3,w:3},o.ads);n.ms=Object.assign({kills:0,boss:0,clears:0,ups:0,dun:0,ads:0},o.ms);delete n.tickets
  n.pets={};if(o.pets)for(let k in o.pets)n.pets[k]={lv:o.pets[k].lv||1,xp:o.pets[k].xp||0};else for(let k in o.inv?.p||{})n.pets[k]={lv:Math.max(1,o.inv.p[k]|0),xp:0}
  if(o.chap>=1){n.chap=o.chap|0;n.sub=clamp(o.sub|0||1,1,SUBS)}else{let t=2*(((o.loop||1)-1)*5+clamp(o.stage||1,1,5)-1);n.chap=Math.floor(t/SUBS)+1;n.sub=t%SUBS+1}delete n.stage;delete n.loop;n.maxI=Math.max(o.maxI|0,(n.chap-1)*SUBS+n.sub-1);
- n.party=Array.isArray(o.party)?o.party.filter(i=>n.pets[i]).slice(0,3):o.eq?.p>=0&&n.pets[o.eq.p]?[o.eq.p]:[];n.inv.p={};n.eq.p=-1;n.v=8
+ n.party=Array.isArray(o.party)?o.party.filter(i=>n.pets[i]).slice(0,3):o.eq?.p>=0&&n.pets[o.eq.p]?[o.eq.p]:[];n.inv.p={};n.eq.p=-1;n.v=9;n.cnt={};for(let k of MERGE_CATS){n.cnt[k]={};for(let id in n.inv[k])n.cnt[k][id]=Math.max(0,o.cnt?.[k]?.[id]??1)}
 }
 function migrate(o){
  let n=initial();
@@ -1404,7 +1418,7 @@ function shopPanel(L,Rr,T){
    fit(k==='s'?'공격력·발사 속도':k==='a'?'피해 배율·특수 효과':'성벽 최대 HP',tx,cy+ch-16,mw,10.5,GCOL[k],'left',800,OL,2)
    ;[[1,p1,100],[10,p10,900]].forEach(([n,r,g])=>{let ok=p.tk[k]>=n||p.gems>=g;shopBtn(r,n+'회 뽑기',p.tk[k]>=n?'뽑기권 '+n+'장':'다이아 '+g,ok,n===10?['#e8dcff','#a890f0']:undefined)})
   }
-  fit('중복 시 레벨 +1 · 10회 뽑기는 레어 이상 1개 보장 · 벽은 유니크까지',(L+Rr)/2,NAVTOP-14,w-10,10.5,'#c8ac88','center',800)
+  fit('새총·탄환 중복은 보유 +1(3개면 합성) · 10회 뽑기는 레어 이상 1개 보장 · 벽은 유니크까지',(L+Rr)/2,NAVTOP-14,w-10,10.5,'#c8ac88','center',800)
  }
  if(shopTab==='d'){
   for(let {k,r:[cx,cy,cw,ch],ad} of R0.cards){
@@ -1455,7 +1469,8 @@ function pull(n,free=false,cat='s',title=null){
   if(n===10&&i===9&&res.every(o=>gi(o.id).r===0))r=1;
   let y=rand()*100,g=0;while(g<4&&(y-=GW[g])>=0)g++;
   let id=r*5+g,cur=p.inv[cat][id],note;
-  if(!cur){p.inv[cat][id]=1;note='NEW'}
+  if(MERGE_CATS.includes(cat)){p.cnt[cat][id]=(p.cnt[cat][id]||0)+1;if(!cur){p.inv[cat][id]=1;note='NEW'}else note='보유 '+p.cnt[cat][id]+'/3'+(p.cnt[cat][id]>=3&&id<MERGE_TOP?' ▲':'')}
+  else if(!cur){p.inv[cat][id]=1;note='NEW'}
   else if(cur<MAXLV[r]){p.inv[cat][id]=cur+1;note='Lv.'+(cur+1)}
   else{let gg=200*(r+1);p.gold+=gg;note='+'+gg+'G'}
   res.push({cat,id,note})
@@ -1482,7 +1497,6 @@ function eqInit(){
 #equipUI .etab{all:unset;box-sizing:border-box;min-width:0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:1cqw;color:#f4e6c8;font-weight:900;font-size:3.6cqw;white-space:nowrap;overflow:hidden;text-shadow:0 .3cqw 0 #2b1608,0 0 .8cqw #2b1608;background:linear-gradient(#5a3c26,#3a2416);border:.35cqw solid #1e1008;border-bottom:none;border-radius:2cqw 2cqw 0 0}
 #equipUI .etab.on{color:#fff8e0;font-size:4cqw;background:linear-gradient(#e6b468,#a8743c 70%,#4a2e1c)}
 #equipUI .etab.img{background:var(--bg) center/100% 100% no-repeat;border:none}
-#equipUI .etab canvas,#equipUI .etab img{width:5.2cqw;height:5.2cqw;flex:none;filter:drop-shadow(0 .2cqw 0 #2b1608)}
 #equipUI .ebody{flex:1;display:flex;flex-direction:column;min-height:0;width:100%;max-width:100%;overflow-x:hidden;padding:1.6cqw 4.5% 0;background:linear-gradient(#4a2e1c,#3a2416 40%,#2e1c10)}
 #equipUI .ebody.img{background:var(--bg) center/100% 100% no-repeat}
 #equipUI .ebox{flex-shrink:0;position:relative;width:100%;aspect-ratio:769/150;background:linear-gradient(#7a5434,#4a3020);border:.5cqw solid #2b1608;border-radius:2.4cqw}
@@ -1499,40 +1513,52 @@ function eqInit(){
 #equipUI .slot.img{background:none;border:none;border-radius:0}
 #equipUI .slot>.fr{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 #equipUI .slot.sel{outline:.7cqw solid #fff3a0;outline-offset:-.7cqw;box-shadow:0 0 2cqw #ffe27a}
-#equipUI .slot .ic{position:absolute;left:50%;top:53%;transform:translate(-50%,-50%);width:56%;height:56%;object-fit:contain;pointer-events:none}
-#equipUI .slot .nm,#equipUI .slot .lv,#equipUI .slot .gr{color:#fff;font-weight:900;text-shadow:0 1px 0 #1e1008,0 0 3px #1e1008,1px 0 0 #1e1008,-1px 0 0 #1e1008;pointer-events:none}
-#equipUI .slot .nm{position:absolute;top:12%;left:12%;right:12%;text-align:center;font-size:clamp(7.5px,2cqw,10px);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#equipUI .slot .lv{position:absolute;right:13%;bottom:11%;font-size:clamp(8px,2.2cqw,11px);font-weight:800;line-height:1}
-#equipUI .slot .mx{color:#ffe14a;font-size:.8em}
+#equipUI .icw{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#equipUI .icw>*{width:58%;height:58%;object-fit:contain;margin:0;position:static;transform:none}
+#equipUI .slot .st,#equipUI .slot .lv,#equipUI .slot .ct{pointer-events:none;z-index:2;position:absolute;font-weight:900;line-height:1}
+#equipUI .slot .st{top:11%;right:11%;color:#FFD84D;font-size:clamp(6.5px,1.7cqw,9px);letter-spacing:-1px;text-shadow:0 0 1px #2b1608,1px 1px 0 #2b1608,-1px 0 0 #2b1608}
+#equipUI .slot .lv{bottom:10%;left:11%;color:#fff;font-size:clamp(7.5px,2cqw,10px);background:#0009;border-radius:3px;padding:1px 3px}
+#equipUI .slot .ct{bottom:10%;right:11%;color:#e8dcc4;font-size:clamp(7.5px,2cqw,10px);text-shadow:0 1px 0 #000,0 0 3px #000}
+#equipUI .slot .ct.ok{color:#c8ff5a;text-shadow:0 0 4px #4a8a00,0 1px 0 #000}
+#equipUI .slot .up{position:absolute;right:11%;bottom:24%;z-index:2;color:#c8ff5a;font-size:clamp(7px,2cqw,10px);text-shadow:0 0 4px #4a8a00;animation:bob 1s ease-in-out infinite;pointer-events:none}@keyframes bob{50%{transform:translateY(-2px)}}
+#equipUI .slot.can{box-shadow:inset 0 0 1.6cqw #c8ff5a88}
 #equipUI .slot .e{position:absolute;left:10%;top:10%;z-index:3;color:#fff;background:#2a8a3a;border:1px solid #9affaa;border-radius:3px;padding:0 3px;font-size:clamp(7px,1.9cqw,9px);font-weight:900;line-height:1.3}
+#equipUI .mbar{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:2cqw;margin-top:1.2cqw;padding:.8cqw 1.6cqw;background:#2e1c10cc;border:.35cqw solid #7a5232;border-radius:2cqw;color:#fff3dc;font-size:3cqw;font-weight:800;white-space:nowrap;overflow:visible}
+#equipUI .mbar>span{overflow:hidden;text-overflow:ellipsis}
+#equipUI .mbar button{all:unset;flex:none;cursor:pointer;position:relative;padding:.8cqw 3cqw;border-radius:1.8cqw;font-size:3.2cqw;font-weight:900;color:#3a2010;background:linear-gradient(#ffe07a,#f0a020);border:.3cqw solid #5a3410}
+#equipUI .mbar button:disabled{background:#5a4a3a;color:#a89a8a;cursor:default}
+#equipUI .mbar .bd{position:absolute;right:-1.4cqw;top:-1.4cqw;min-width:3.6cqw;height:3.6cqw;padding:0 .6cqw;border-radius:2cqw;background:#e8402a;color:#fff;font-size:2.4cqw;display:flex;align-items:center;justify-content:center;border:.25cqw solid #fff}
+#equipUI .emerge{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;left:78.2%;top:64%;width:18%;height:25%;display:flex;align-items:center;justify-content:center;color:#3a2010;font-weight:900;font-size:2.6cqw;white-space:nowrap;background:linear-gradient(#ffe07a,#f0a020);border:.3cqw solid #5a3410;border-radius:1.4cqw}
+#equipUI .emerge:disabled{background:#5a4a3a;color:#a89a8a;cursor:default}
+#equipUI .etext .stx{color:#FFD84D;letter-spacing:-1px;margin-left:1cqw;font-size:3cqw}
 #equipUI .slot.lock{cursor:default}
 #equipUI .slot.lock::after{content:'';position:absolute;inset:12%;background:#0008;border-radius:8%;pointer-events:none}
 #equipUI .slot.lock .lk{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:28%;z-index:2;filter:drop-shadow(0 .3cqw 0 #2b1608)}
-#equipUI .slot.lock .gr{position:absolute;bottom:11%;left:0;right:0;text-align:center;z-index:2;font-size:clamp(7.5px,2cqw,10px);color:#e8dcc4}
 #equipUI .ebox .ethumb{position:absolute;left:3%;top:50%;transform:translateY(-50%);width:12%;height:auto;aspect-ratio:1/1}
-#equipUI .ethumb.slot .ic{width:76%;height:76%;top:50%}`;
+#equipUI .ethumb .icw>*{width:76%;height:76%}`;
  document.head.insertAdjacentHTML('beforeend','<style>'+css+'</style>');
  modal.insertAdjacentHTML('beforebegin','<div id="equipUI" hidden></div>');eqUI=$('#equipUI');
 }
 function paintCanvasIcon(el,cat,id){if(!el?.getContext)return;let prev=c,s=el.width;c=el.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,s,s);itemIcon(cat,id,s/2,s/2,s*.34);c=prev}
-const iconHTML=(cat,id)=>cat==='s'&&imgOk(SLIMG[id])?'<img class="ic" src="'+SLING_PATH(id+1)+'" alt="">':'<canvas class="ic" width="96" height="96" data-ic="'+cat+':'+id+'"></canvas>';
+const iconHTML=(cat,id)=>'<div class="icw">'+(cat==='s'&&imgOk(SLIMG[id])?'<img src="'+SLING_PATH(id+1)+'" alt="">':'<canvas width="96" height="96" data-ic="'+cat+':'+id+'"></canvas>')+'</div>';
 const frameHTML=r=>uiOk('frame_'+FRAME_KEYS[r])?'<img class="fr" src="'+UI_ASSETS.frames[FRAME_KEYS[r]]+'" alt="">':'';
 function eqBuild(){
  let cat=etab,inv=p.inv[cat],eq=p.eq[cat],sid=eqSel>=0&&inv[eqSel]?eqSel:eq,tabs='',rows=TIERS[cat],slots='';
- for(let k of CATS){let on=k===etab,key=on?'tabActive':'tabInactive',img=uiOk(key),h=on?EQ_TABH:EQ_TABH-6,icon=k==='p'?'':k==='s'&&p.eq.s>=0&&imgOk(SLIMG[p.eq.s])?'<img src="'+SLING_PATH(p.eq.s+1)+'" alt="">':'<canvas width="48" height="48" data-ic="'+k+':'+(k==='p'?(p.party[0]??0):Math.max(0,p.eq[k]))+'"></canvas>';
+ for(let k of CATS){let on=k===etab,key=on?'tabActive':'tabInactive',img=uiOk(key),h=on?EQ_TABH:EQ_TABH-6,icon='';
   tabs+='<button class="etab'+(on?' on':'')+(img?' img':'')+'" data-action="et:'+k+'" style="height:'+(h/W*100)+'cqw'+(img?';--bg:url('+UI_ASSETS[key]+')':'')+'">'+icon+'<span>'+CATN[k]+'</span></button>'}
  if(cat!=='p'){
   for(let id=0;id<rows*5;id++){let r=Math.floor(id/5),g=id%5,lv=inv[id],rc=r===0?'#c8c0b0':RC[r],st='--rc:'+rc+';--f0:'+mixHex('#3e2818',FILL[r][0],.34)+';--f1:'+mixHex('#2e1c10',FILL[r][1],.3);
-   if(lv){let full=lv>=MAXLV[r];slots+='<div class="slot'+(uiOk('frame_'+FRAME_KEYS[r])?' img':'')+(id===sid?' sel':'')+'" data-action="slot:'+id+'" style="'+st+'">'+frameHTML(r)+iconHTML(cat,id)+'<span class="nm">'+gname(cat,id)+'</span><span class="lv">'+(full?'<span class="mx">MAX</span> ':'')+'Lv.'+lv+'</span>'+(eq===id?'<span class="e">E</span>':'')+'</div>'}
-   else if(USE_COMBINED_LOCK_SLOT&&uiOk('slotLocked'))slots+='<div class="slot lock img" style="'+st+'"><img class="fr" src="'+UI_ASSETS.slotLocked+'" alt=""><span class="gr">'+(g+1)+'등급</span></div>'
-   else slots+='<div class="slot lock'+(uiOk('frame_'+FRAME_KEYS[r])?' img':'')+'" style="'+st+'">'+frameHTML(r)+LOCK_SVG+'<span class="gr">'+(g+1)+'등급</span></div>'
+   let stars='<span class="st">'+starTxt(id)+'</span>';
+   if(lv){let full=lv>=MAXLV[r],mc=MERGE_CATS.includes(cat),n=cntOf(cat,id),can=canMerge(cat,id);slots+='<div class="slot'+(uiOk('frame_'+FRAME_KEYS[r])?' img':'')+(id===sid?' sel':'')+(can?' can':'')+'" data-action="slot:'+id+'" style="'+st+'">'+frameHTML(r)+iconHTML(cat,id)+stars+'<span class="lv">'+(full?'MAX':'Lv.'+lv)+'</span>'+(mc?'<span class="ct'+(n>=MERGE_N?' ok':'')+'">'+n+'/3</span>'+(can?'<span class="up">▲</span>':''):'')+(eq===id?'<span class="e">E</span>':'')+'</div>'}
+   else if(USE_COMBINED_LOCK_SLOT&&uiOk('slotLocked'))slots+='<div class="slot lock img" style="'+st+'"><img class="fr" src="'+UI_ASSETS.slotLocked+'" alt="">'+stars+'</div>'
+   else slots+='<div class="slot lock'+(uiOk('frame_'+FRAME_KEYS[r])?' img':'')+'" style="'+st+'">'+frameHTML(r)+LOCK_SVG+stars+'</div>'
   }
   let box='';
   if(sid>=0&&inv[sid]){let {r}=gi(sid),lv=inv[sid],on=sid===eq,st=gearStat(cat,sid,lv),line2=cat==='s'?'공격력 +'+fmt(st.atk)+' · 속도 +'+st.spd+'%':gearText(cat,sid,lv);
-   box='<div class="ethumb slot'+(uiOk('frame_'+FRAME_KEYS[r])?' img':'')+'" style="--rc:'+(r===0?'#c8c0b0':RC[r])+';--f0:#3e2818;--f1:#2e1c10">'+frameHTML(r)+iconHTML(cat,sid)+'</div><div class="etext"><b>'+(on?'장착 중: ':'선택: ')+gname(cat,sid)+' Lv.'+lv+'</b><small>'+line2+'</small></div><button class="ebtn'+(on?'':' go')+'" data-action="ebtn">'+(on?'장착중':'장착')+'</button>'}
+   box='<div class="ethumb slot'+(uiOk('frame_'+FRAME_KEYS[r])?' img':'')+'" style="--rc:'+(r===0?'#c8c0b0':RC[r])+';--f0:#3e2818;--f1:#2e1c10">'+frameHTML(r)+iconHTML(cat,sid)+'</div><div class="etext"><b>'+(on?'장착 중: ':'선택: ')+gname(cat,sid)+'<span class="stx">'+starTxt(sid)+'</span> Lv.'+lv+'</b><small>'+line2+(MERGE_CATS.includes(cat)?' · 보유 '+cntOf(cat,sid)+'/3':'')+'</small></div><button class="ebtn'+(on?'':' go')+'" data-action="ebtn">'+(on?'장착중':'장착')+'</button>'+(MERGE_CATS.includes(cat)?'<button class="emerge" data-action="emerge"'+(canMerge(cat,sid)?'':' disabled')+'>'+(sid>=MERGE_TOP?'MAX':'합성 (3→1)')+'</button>':'')}
   else box='<div class="etext"><b>장착 중: 없음</b><small>보유한 장비를 눌러 장착하세요</small></div>';
   let bimg=uiOk('boxEquipped'),pimg=uiOk('panelParchment');
-  eqUI.innerHTML='<div class="etabs">'+tabs+'</div><div class="ebody'+(pimg?' img':'')+'"'+(pimg?' style="--bg:url('+UI_ASSETS.panelParchment+')"':'')+'><div class="ebox'+(bimg?' img':'')+'"'+(bimg?' style="--bg:url('+UI_ASSETS.boxEquipped+')"':'')+'>'+box+'</div><div class="egrid">'+slots+'</div></div>'
+  eqUI.innerHTML='<div class="etabs">'+tabs+'</div><div class="ebody'+(pimg?' img':'')+'"'+(pimg?' style="--bg:url('+UI_ASSETS.panelParchment+')"':'')+'><div class="ebox'+(bimg?' img':'')+'"'+(bimg?' style="--bg:url('+UI_ASSETS.boxEquipped+')"':'')+'>'+box+'</div>'+(MERGE_CATS.includes(cat)?(m=>'<div class="mbar"><span>같은 장비 3개 → 다음 단계 1개'+(m?' · 합성 가능 '+m+'종':'')+'</span><button data-action="mergeall"'+(m?'':' disabled')+'>일괄 합성'+(m?'<span class="bd">'+m+'</span>':'')+'</button></div>')(mergeable(cat)):'')+'<div class="egrid">'+slots+'</div></div>'
  }else eqUI.innerHTML='<div class="etabs">'+tabs+'</div>'
  eqUI.querySelectorAll('canvas[data-ic]').forEach(el=>{let [k,i]=el.dataset.ic.split(':');paintCanvasIcon(el,k,+i)})
 }
@@ -1541,12 +1567,14 @@ function eqUpdate(){
  let off=(NAVTOP+8-panelTopV())*Math.max(FD/FDC,rise*rise),top=panelTopV()+EX+off,bot=NAVTOP+EX,show=view==='equip'&&opened&&!charOpen&&!stageSel&&top<bot-4;
  eqUI.hidden=!show;if(!show)return
  let s=eqUI.style;s.top=(top/H*100)+'%';s.height=(Math.max(0,(etab==='p'?Math.min(bot,top+EQ_TABH+4):bot)-top)/H*100)+'%';s.opacity=drag?.mode==='pull'?.35:1
- let sig=JSON.stringify([etab,p.inv[etab],p.eq[etab],p.eq,p.party[0],eqSel,FRAME_KEYS.map(k=>uiOk('frame_'+k)),['tabActive','tabInactive','boxEquipped','panelParchment','slotLocked'].map(uiOk),SLIMG.map(imgOk),W]);
+ let sig=JSON.stringify([etab,p.inv[etab],p.cnt?.[etab],p.eq[etab],p.eq,p.party[0],eqSel,FRAME_KEYS.map(k=>uiOk('frame_'+k)),['tabActive','tabInactive','boxEquipped','panelParchment','slotLocked'].map(uiOk),SLIMG.map(imgOk),W]);
  if(sig!==eqSig){let sc=eqUI.querySelector('.egrid')?.scrollTop||0;eqSig=sig;eqBuild();let g=eqUI.querySelector('.egrid');if(g)g.scrollTop=sc}
 }
 function eqAction(a){
  if(a.startsWith('et:')){let k=a.slice(3);if(etab!==k){etab=k;eqSel=-1;pScroll.equip=0;beep(520,700,.05);let g=eqUI?.querySelector('.egrid');if(g)g.scrollTop=0}return true}
  if(a.startsWith('slot:')){let id=+a.slice(5);if(!p.inv[etab][id])return true;let cur=eqSel>=0?eqSel:p.eq[etab];if(cur===id)openItem(etab,id);else{eqSel=id;beep(560,760,.05)}return true}
+ if(a==='emerge'){let id=eqSel>=0?eqSel:p.eq[etab];if(canMerge(etab,id)){mergeOne(etab,id);if(cntOf(etab,id)<MERGE_N)eqSel=id+1}return true}
+ if(a==='mergeall'){mergeAll(etab);return true}
  if(a==='ebtn'){let id=eqSel>=0?eqSel:p.eq[etab];if(id<0||!p.inv[etab][id])return true;if(p.eq[etab]===id)return openItem(etab,id),true;let old=maxHP();p.eq[etab]=id;if(etab==='w')p.hp=Math.max(1,Math.round(p.hp/old*maxHP()));eqSel=-1;save();beep(530,1040,.15);toast(gname(etab,id)+' 장착');return true}
  return false
 }
