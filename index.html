@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V8.9</title>
+<title>새총 키우기 · V9.1</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -63,6 +63,33 @@ const ASSET_LAYOUT={
 const IMG={};
 if(typeof Image==='function')for(const k in ASSET_PATHS){const im=new Image();im.decoding='async';im.src=ASSET_PATHS[k];IMG[k]=im}
 const ready=k=>{const im=IMG[k];return !!im&&im.complete&&im.naturalWidth>0};
+
+// ───────── 직업 · 전직 설정 (임시 수치: 이름·배율·레벨 조건·발사 수를 여기서만 고치면 됩니다) ─────────
+const JOB_CONFIG={
+ sniper:{id:'sniper',name:'저격수',image:IMAGE_DIR+'job_sniper.png',desc:'한 발이 강한 정밀 사격 직업',
+  atkMultiplier:2.0,projectileCountByTier:[1,1,1,1,1,1],splashRadius:0,
+  tierNames:['기본','1차 전직','2차 전직','3차 전직','4차 전직','5차 전직'],tierBonusDesc:'전직마다 치명타/관통 및 추가 피해 보너스(임시)',
+  tierAtkBonus:.1,critPerTier:2,piercePerTier:.5,color:'#3a7a4a'},
+ bomber:{id:'bomber',name:'폭격수',image:IMAGE_DIR+'job_bomber.png',desc:'적 충돌 시 폭발해 주변 광역 피해',
+  atkMultiplier:1.2,projectileCountByTier:[1,1,1,1,1,1],splashRadius:72,
+  tierNames:['기본','1차 전직','2차 전직','3차 전직','4차 전직','5차 전직'],tierBonusDesc:'전직마다 폭발 범위 및 폭발 피해 보너스(임시)',
+  tierAtkBonus:.08,splashPerTier:8,splashDamage:.6,splashDamagePerTier:.06,color:'#b8502a'},
+ shotgun:{id:'shotgun',name:'산탄수',image:IMAGE_DIR+'job_shotgun.png',desc:'여러 발을 동시에 부채꼴로 발사',
+  atkMultiplier:0.7,projectileCountByTier:[2,2,3,3,4,4],spreadAngleDeg:18,splashRadius:0,
+  tierNames:['기본','1차 전직','2차 전직','3차 전직','4차 전직','5차 전직'],tierBonusDesc:'전직 단계에 따라 발사 수 증가 (2발 → 최대 4발)',
+  tierAtkBonus:.06,color:'#3a5aa8'}
+};
+// 전직 단계별 임시 요구 레벨 & 전직 보스 설정 (1차~5차)
+const JOB_ADVANCEMENT_CONFIG=[
+ {tier:1,label:'1차 전직',reqLevel:10,bossHp:2500,bossAtk:25,timeLimitSec:45},
+ {tier:2,label:'2차 전직',reqLevel:25,bossHp:12000,bossAtk:55,timeLimitSec:45},
+ {tier:3,label:'3차 전직',reqLevel:45,bossHp:55000,bossAtk:100,timeLimitSec:50},
+ {tier:4,label:'4차 전직',reqLevel:70,bossHp:220000,bossAtk:180,timeLimitSec:55},
+ {tier:5,label:'5차 전직',reqLevel:100,bossHp:900000,bossAtk:300,timeLimitSec:60}
+];
+const JOB_IDS=Object.keys(JOB_CONFIG),TRIAL_BOSS_SP=37; // 전직 시험 보스 모습: 고블린 족장
+const JOBIMG={};if(typeof Image==='function')for(const k of JOB_IDS){const im=new Image();im.decoding='async';im.onerror=()=>{im.failed=true};im.src=JOB_CONFIG[k].image;JOBIMG[k]=im}
+
 
 // ───────── 장비 창 UI 파츠 (./images/) ─────────
 // 파일이 없거나 불러오기에 실패하면(onerror) 그 부분만 기존 Canvas 그림으로 자동 대체됩니다. 글자는 이미지 위에 따로 얹어 그립니다.
@@ -390,12 +417,12 @@ const E={r:[0,22,26,24,28,53,22,52],hp:[0,40,70,85,110,1100,1,1],dmg:[0,20,28,30
 
 // ───────── 저장 (V1~V4와 같은 키, V5로 이전) ─────────
 const key='slingForestV1';
-const initial=()=>({v:10,cnt:{s:{0:1},a:{0:1}},gold:100,gems:0,tk:{s:3,a:3,w:3},ads:{s:3,a:3,w:3},pets:{},party:[null,null,null],ms:{kills:0,boss:0,clears:0,ups:0,dun:0,ads:0},exp:0,plv:1,level:[0,0,0,0,0],inv:{s:{0:1},a:{0:1},p:{},w:{0:1}},eq:{s:0,a:0,p:-1,w:0},sk:[0,0,0,0,0,0,0,0],slots:[0,1,2],hp:800,chap:1,sub:1,maxI:0,mute:false,ratio:'auto',vol:.7,lang:'ko',mail:[{t:'새총 키우기 V5에 오신 것을 환영합니다',gems:300,tickets:2}],day:'',keys:{g:2,c:2,x:2,w:2},best:{g:0,c:0,x:0,w:0},draws:0});
+const initial=()=>({v:11,job:null,jobTier:0,cnt:{s:{0:1},a:{0:1}},gold:100,gems:0,tk:{s:3,a:3,w:3},ads:{s:3,a:3,w:3},pets:{},party:[null,null,null],ms:{kills:0,boss:0,clears:0,ups:0,dun:0,ads:0},exp:0,plv:1,level:[0,0,0,0,0],inv:{s:{0:1},a:{0:1},p:{},w:{0:1}},eq:{s:0,a:0,p:-1,w:0},sk:[0,0,0,0,0,0,0,0],slots:[0,1,2],hp:800,chap:1,sub:1,maxI:0,mute:false,ratio:'auto',vol:.7,lang:'ko',mail:[{t:'새총 키우기 V5에 오신 것을 환영합니다',gems:300,tickets:2}],day:'',keys:{g:2,c:2,x:2,w:2},best:{g:0,c:0,x:0,w:0},draws:0});
 function petMig(n,o){
  let t=o.tickets??3;n.tk=Object.assign({s:t,a:t,w:t},o.tk);n.ads=Object.assign({s:3,a:3,w:3},o.ads);n.ms=Object.assign({kills:0,boss:0,clears:0,ups:0,dun:0,ads:0},o.ms);delete n.tickets
  n.pets={};if(o.pets)for(let k in o.pets)n.pets[k]={lv:o.pets[k].lv||1,xp:o.pets[k].xp||0};else for(let k in o.inv?.p||{})n.pets[k]={lv:Math.max(1,o.inv.p[k]|0),xp:0}
  if(o.chap>=1){n.chap=o.chap|0;n.sub=clamp(o.sub|0||1,1,SUBS)}else{let t=2*(((o.loop||1)-1)*5+clamp(o.stage||1,1,5)-1);n.chap=Math.floor(t/SUBS)+1;n.sub=t%SUBS+1}delete n.stage;delete n.loop;n.maxI=Math.max(o.maxI|0,(n.chap-1)*SUBS+n.sub-1);
- {let src=Array.isArray(o.equippedPets)?o.equippedPets:Array.isArray(o.party)?o.party:o.equippedPet!=null?[o.equippedPet]:o.eq?.p>=0?[o.eq.p]:[];n.party=[0,1,2].map(i=>src[i]!=null&&n.pets[src[i]]?src[i]:null);n.party=n.party.map((v,i)=>v!=null&&n.party.indexOf(v)!==i?null:v)}n.inv.p={};n.eq.p=-1;n.v=10;n.cnt={};for(let k of MERGE_CATS){n.cnt[k]={};for(let id in n.inv[k])n.cnt[k][id]=Math.max(0,o.cnt?.[k]?.[id]??1)}
+ {let src=Array.isArray(o.equippedPets)?o.equippedPets:Array.isArray(o.party)?o.party:o.equippedPet!=null?[o.equippedPet]:o.eq?.p>=0?[o.eq.p]:[];n.party=[0,1,2].map(i=>src[i]!=null&&n.pets[src[i]]?src[i]:null);n.party=n.party.map((v,i)=>v!=null&&n.party.indexOf(v)!==i?null:v)}n.inv.p={};n.eq.p=-1;n.v=11;n.job=JOB_CONFIG[o.job]?o.job:null;n.jobTier=clamp(o.jobTier|0,0,5);n.cnt={};for(let k of MERGE_CATS){n.cnt[k]={};for(let id in n.inv[k])n.cnt[k][id]=Math.max(0,o.cnt?.[k]?.[id]??1)}
 }
 function migrate(o){
  let n=initial();
@@ -463,7 +490,8 @@ function swipeTick(dt){
  else if(swipe.mode==='back'){swipe.y*=Math.exp(-dt*16);if(swipe.y<.5){swipe.y=0;swipe.mode='idle'}}
  else if(swipe.mode==='hold'){if(opened||(NAVTOP+8-panelTopV())*Math.max(FD/FDC,rise*rise)>=swipe.y-1){swipe.y=0;swipe.mode='idle'}}
 }
-function easeField(dt){globeEase(dt);swipeTick(dt);rise=Math.max(0,rise-dt*5);let t=opened?(view==='stat'&&!charOpen?-STATUP:0):FDC;FD+=(t-FD)*Math.min(1,dt*9);if(Math.abs(t-FD)<.3)FD=t}
+let expShow=0,expDt=0;
+function easeField(dt){expDt=dt;globeEase(dt);swipeTick(dt);rise=Math.max(0,rise-dt*5);let t=opened?(view==='stat'&&!charOpen&&!tall()?-STATUP:0):FDC;FD+=(t-FD)*Math.min(1,dt*9);if(Math.abs(t-FD)<.3)FD=t}
 let mobs=[],shots=[],pshots=[],meteors=[],fx=[],cd=[0,0,0,0,0],armed=[false,false],drag=null,shake=0,snap=0,clock=0,started=false,notice;
 let wave=1,waveSize=1,queue=[],spawnT=0,waveT=0,freezeT=0,petT=[],fever=0,boost=0,nextShot=0,trainT=0;
 let bossWarn=0,mode='stage',dTime=0,dGain=0,dDamage=0,dMax=1,bannerFx=null;
@@ -508,10 +536,10 @@ function fire(d){
  if(d.len<MIN_PULL)return;
  started=true;let a=Math.atan2(-d.dx,d.dy),ratio=d.len/MAXPULL,kind=ammoKind(),as=gearStat('a',p.eq.a,lvOf('a'));
  let power=(boost>0?2:1)*atkTotal()*(.38+.62*ratio)*as.mul;
- let speed=700*(.42+.58*ratio)*Math.min(1.6,Math.sqrt(spdF())),n=armed[1]?5:kind==='multi'?3:1;
+ let speed=700*(.42+.58*ratio)*Math.min(1.6,Math.sqrt(spdF())),pl=shotPlan(kind),n=pl.n,J=pl.j;power*=J.mul;
  for(let i=0;i<n;i++){
-  let angle=clamp(a+(i-(n-1)/2)*.13,-1.44,1.44);
-  shots.push({spin:0,x:SX(),y:SY(),vx:Math.sin(angle)*speed,vy:-Math.cos(angle)*speed,r:armed[0]?17:9,hot:armed[0]||boost>0,ammo:p.eq.a,kind,damage:power*(armed[0]?2.5+.35*p.sk[0]:1)*(armed[1]?.76+.09*p.sk[1]:kind==='multi'?.7:1),pierce:kind==='pierce'?1+gi(p.eq.a).r:0,seen:new Set()})
+  let angle=clamp(a+(i-(n-1)/2)*pl.spread,-1.44,1.44);
+  shots.push({spin:0,x:SX(),y:SY(),vx:Math.sin(angle)*speed,vy:-Math.cos(angle)*speed,r:armed[0]?17:9,hot:armed[0]||boost>0,ammo:p.eq.a,kind,damage:power*(armed[0]?2.5+.35*p.sk[0]:1)*(armed[1]?.76+.09*p.sk[1]:kind==='multi'?.7:1),pierce:(kind==='pierce'?1+gi(p.eq.a).r:0)+J.pierce,job:J,seen:new Set()})
  }
  armed.forEach((v,i)=>{if(v)cd[i]=SKILL[i].cd(p.sk[i])});armed=[false,false];snap=.23;beep(820,75,.23,'triangle',.15)
 }
@@ -598,7 +626,8 @@ function tick(dt){
  if(mode==='stage'){
   if(queue.length&&(spawnT-=dt)<=0){let q=queue.shift();spawn(q.type,q.boss?{elite:q.elite,boss:true,x:W/2,sp:q.sp}:{elite:q.elite,sp:q.sp});spawnT=.6}
   waveT-=dt;if(!queue.length&&wave<WAVES&&(!mobs.length||waveT<=0))startWave(wave+1)
- }else{
+ }else if(mode==='trial'){trial.time-=dt;if(!mobs.some(e=>e.hp>0))return endTrial(true);if(trial.time<=0)return endTrial(false)}
+ else{
   dTime-=dt;
   if((mode==='gold'||mode==='exp')&&(spawnT-=dt)<=0){spawn(mode==='gold'?6:1);spawnT=.55}
   if(dTime<=0||((mode==='gem'||mode==='weapon')&&!mobs.length))return endDungeon()
@@ -612,6 +641,7 @@ function tick(dt){
   e.y+=move;e.phase+=sl?dt*5:Math.max(move/e.r,dt*2);placeMob(e);
   if(e.y>=GY()-e.r){
    if(mode==='gold'||mode==='exp'){e.gone=true;continue}
+   if(mode==='trial'&&(e.attack-=dt)<=0){e.attack=1.45;p.hp=Math.max(0,p.hp-(e.trialAtk||0));shake=5;beep(125,43,.25,'triangle',.16);if(!p.hp)return endTrial(false)}
    if(mode==='stage'&&(e.attack-=dt)<=0){
     e.attack=1.45;p.hp=Math.max(0,p.hp-Math.round(E.dmg[e.type]*1.18**sIdx()*(e.elite?2:1)));shake=5;beep(125,43,.25,'triangle',.16);save();
     if(!p.hp){wallFall();return}
@@ -641,8 +671,8 @@ function tick(dt){
    if(rand()*100>=s[4]){popup('MISS',e.x,e.y-e.r,'#eef0f2',16);beep(240,110,.16)}
    else{
     if(!boost&&++fever>=6){fever=0;boost=6;popup('FEVER ×2',W/2,212,'#ffbb2b',24)}
-    let crit=rand()<s[3]/100+(b.kind==='crit'?.12:0),dmg=b.damage*(crit?critMul():1);
-    hurt(e,dmg,{crit});if(crit)burst(e.x,e.y,'#fff492',9);
+    let crit=rand()<s[3]/100+(b.kind==='crit'?.12:0)+(b.job?.crit||0),dmg=b.damage*(crit?critMul():1);
+    hurt(e,dmg,{crit});splashHit(b,e);if(crit)burst(e.x,e.y,'#fff492',9);
     applyElem(e,b.kind,b.damage);beep(200,55,.13,'triangle',.19);burst(b.x,b.y,crit?'#ffe640':white,6);
    }
    if(b.pierce--<=0){b.dead=true;break}
@@ -949,10 +979,10 @@ function launcher(){
  }
  if(d&&d.len>=MIN_PULL){
   // 발사 경로: 탄환 폭의 반투명 단색 띠 (장착 새총 등급색). 적에 닿으면 끊기고, 관통 탄환은 관통 횟수만큼 이어지며, 산탄은 탄환마다 그립니다.
-  let r0=armed[0]?17:9,rr=gi(p.eq.s).r,kind=ammoKind(),n=armed[1]?5:kind==='multi'?3:1,pierce=kind==='pierce'?1+gi(p.eq.a).r:0,a0=Math.atan2(-d.dx,d.dy),hits=[],col=rr===5?'hsl('+(clock*140%360)+' 100% 66%)':RC[rr];
+  let r0=armed[0]?17:9,rr=gi(p.eq.s).r,kind=ammoKind(),n=shotPlan(kind).n,sp0=shotPlan(kind).spread,pierce=(kind==='pierce'?1+gi(p.eq.a).r:0)+jobFx().pierce,a0=Math.atan2(-d.dx,d.dy),hits=[],col=rr===5?'hsl('+(clock*140%360)+' 100% 66%)':RC[rr];
   c.save();c.lineJoin='round';c.lineCap='round';c.beginPath()
   for(let k=0;k<n;k++){
-   let a=clamp(a0+(k-(n-1)/2)*.13,-1.44,1.44),vx=Math.sin(a)*9,vy=-Math.cos(a)*9,u=PX,w=PY,seen=new Set();c.moveTo(u,w)
+   let a=clamp(a0+(k-(n-1)/2)*sp0,-1.44,1.44),vx=Math.sin(a)*9,vy=-Math.cos(a)*9,u=PX,w=PY,seen=new Set();c.moveTo(u,w)
    for(let i=0;i<80;i++){
     u+=vx;w+=vy;let lo=roadL(w+EX)+r0-OX,hi=roadR(w+EX)-r0-OX;if(u<lo){c.lineTo(lo,w);u=2*lo-u;vx=-vx}else if(u>hi){c.lineTo(hi,w);u=2*hi-u;vx=-vx}
     if(w<80-EX-FD)break;c.lineTo(u,w)
@@ -978,14 +1008,14 @@ function skillButtons(){
   if(s<2&&armed[s]){oval(x,y,20,20,null,'#fff797',2.5);txt('준비',x-28,y,9.5,'#fff797','center',900,OL,3)}
  })
 }
-const TT=104,tall=()=>view==='equip'||view==='skill'||view==='shop'||view==='dungeon',tallOpen=()=>opened&&!charOpen&&tall();
+const TT=108,tall=()=>view==='equip'||view==='skill'||view==='shop'||view==='dungeon'||(view==='stat'&&statTab!=='stat'),tallOpen=()=>opened&&!charOpen&&tall();
 const panelTopV=()=>tall()?TT-EX:view==='stat'?548-STATUP:548,panelTop=()=>!opened?800:panelTopV();
 // 하단 목록: 화면 전체 너비, 큰 글씨, 드래그·휠로 스크롤
-const pScroll={stat:0,skill:0,dungeon:0,equip:0},ROW={stat:41,skill:33,equip:38};
+const pScroll={stat:0,skill:0,dungeon:0,equip:0},ROW={stat:36,skill:33,equip:38};
 const FILL=[['#eeeae2','#a9a49a'],['#5a9af0','#2656a8'],['#a86cec','#56289c'],['#f4c444','#a86e0e'],['#f25454','#8e1616'],['#ffe08a','#b048b8']];
-const scrollTop=()=>view==='equip'?panelTopV()+66:view==='skill'?panelTopV()+30:view==='stat'?panelTop()+8:panelTop()+22;
+const scrollTop=()=>view==='equip'?panelTopV()+66:view==='skill'?panelTopV()+30:view==='stat'?panelTop()+32:panelTop()+22;
 const PL=()=>-OX+10,PR=()=>W-OX-10;
-const panelContentH=()=>view==='stat'?5*ROW.stat:view==='skill'?5*ROW.skill:view==='equip'?(etab==='p'?5*(petCH()+6):0):0;
+const panelContentH=()=>view==='stat'?(statTab==='stat'?5*ROW.stat:0):view==='skill'?5*ROW.skill:view==='equip'?(etab==='p'?5*(petCH()+6):0):0;
 const panelMax=()=>view==='skill'?0:Math.max(0,panelContentH()-(NAVTOP-6-scrollTop()));
 // 캔버스 장비 창은 펫 도감만 그립니다. 새총·탄환·벽은 HTML 오버레이(#equipUI)가 맡습니다.
 function equipHead(L,Rr,T){
@@ -1039,14 +1069,14 @@ function panel(){
  if(!opened&&FD>=FDC-.5)return;
  let t=panelTopV(),L=PL(),Rr=PR(),y0=scrollTop(),bt=view==='equip'?t+28:t;
  box(-OX,bt,W,NAVTOP+2-bt,0,grad(bt,NAVTOP,'#4a2e1c','#3a2416','#2e1c10'));line([-OX,bt+1,W-OX,bt+1],OL,2.4);line([-OX,bt+3.2,W-OX,bt+3.2],'#a0744a',1.6)
- if(!(view==='equip'&&DOMUI)){let hy=tall()?t-7:t+2;box(207,hy,36,4,2,'#f0dcb099')}
+ if(!((view==='equip'||view==='stat')&&DOMUI)){let hy=tall()?t-7:t+2;box(207,hy,36,4,2,'#f0dcb099')}
  if(view==='equip'&&!DOMUI){uiImg('panelParchment',-OX,bt,W,NAVTOP+2-bt);equipHead(L,Rr,t)}
  if(view==='skill')skillTree(L,Rr,t)
  if(view==='shop')shopPanel(L,Rr,t)
  pScroll[view]=clamp(pScroll[view]||0,0,panelMax());let sc=pScroll[view];
  c.save();c.beginPath();c.rect(L-4,y0-4,Rr-L+8,NAVTOP-3-y0);c.clip();c.translate(0,-sc)
  if(view==='equip'&&!DOMUI)equipGrid(L,Rr,y0)
- if(view==='stat'){
+ if(view==='stat'&&statTab==='stat'){
   let s=stats();
   for(let i=0;i<5;i++){
    let y=y0+i*ROW.stat,h=ROW.stat-3,m=y+h/2,Lv=p.level[i],full=Lv>=CAP[i]||(i>=2&&statVal(i,Lv+1)===s[i]),unit=i?'%':'';
@@ -1065,7 +1095,7 @@ function panel(){
 }
  if(view==='dungeon')dungeonMap(L,Rr,t)
 }
-const TOPH=34,BUP=34,hudPills=()=>{let a=188-OX,b=376+OX,w=(b-a-12)/2;return [a,a+w,a+w+12,b]};
+const TOPH=34,BUP=22,hudPills=()=>{let a=188-OX,b=376+OX,w=(b-a-12)/2;return [a,a+w,a+w+12,b]};
 // ───────── 던전 지도: 도는 지구본 + 반짝이는 지점 ─────────
 const LAND=[
  [[-168,66],[-140,70],[-110,73],[-85,70],[-65,62],[-55,52],[-66,45],[-75,35],[-81,25],[-97,26],[-97,19],[-90,16],[-83,10],[-79,8],[-92,15],[-105,20],[-112,30],[-117,33],[-124,40],[-124,48],[-135,57],[-150,60],[-165,62]],
@@ -1158,6 +1188,11 @@ function topBar(){
  // 얇은 상단 바(34px). 프로필 원과 Lv 상자는 바 아래로 조금 걸쳐 내려옵니다
  poly([70+l,5,166+l,5,175+l,16,166+l,27,70+l,27],grad(5,27,'#5e4028','#3a2416'),'#b08050',1.6);fit('['+title()+']',119+l,16.5,88,12,'#fff0d0','center',900,OL,2.5)
  box(70+l,32,54,19,5,grad(32,51,'#5e4028','#3a2416'),'#b08050',1.5);txt('Lv.'+p.plv,97+l,41.8,12,'#fff0d0','center',900,OL,2.5)
+ // 경험치 바: Lv 상자 바로 오른쪽부터 재화 칸 오른쪽 끝까지 (2단째 줄)
+ {let x=130+l,w=d1-x,y=32.5,h=18,q=clamp(p.exp/needExp(),0,1);expShow=q<expShow-.001?q:expShow+(q-expShow)*Math.min(1,expDt*10);
+  box(x,y,w,h,9,'rgba(28,18,10,0.85)','#8c6a3e',1.5);box(x+1.5,y+1.5,w-3,3,2,'#00000055')
+  if(expShow>0){c.save();c.beginPath();c.roundRect(x+1.5,y+1.5,w-3,h-3,7.5);c.clip();box(x+1.5,y+1.5,(w-3)*expShow,h-3,0,grad(y,y+h,'#ffe26a','#f59e0b'));box(x+1.5,y+2,(w-3)*expShow,4,0,'#ffffff44');c.restore()}
+  c.save();c.shadowColor='rgba(0,0,0,0.95)';c.shadowBlur=2;c.shadowOffsetY=1;txt('EXP '+(q*100).toFixed(1)+'%',x+w/2,y+h/2+.5,10.5,'#fff','center',800);c.restore()}
  box(g0,6,g1-g0,22,6,'#1e140c','#a07a4c',1.6);coin(g0+5,17,10.5);txt(fmtR(p.gold),g1-7,17.5,p.admin?17:13,'#fff','right',900,OL,2.5)
  box(d0,6,d1-d0,22,6,'#1e140c','#a07a4c',1.6);gem(d0+6,17,9.5);txt(fmtR(p.gems),d1-7,17.5,p.admin?17:13,'#fff','right',900,OL,2.5)
  box(384+r,9,24,17,2,'#f4ead8',OL,1.5);line([385+r,10,396+r,19.5,407+r,10],OL,1.4)
@@ -1166,24 +1201,25 @@ function topBar(){
  avatar(36+l,32,.78)
 }
 function stageBanner(){
- box(122,78,206,52,8,grad(78,130,'#3a2416ee','#22140cee'),'#c8955a',1.6)
+ box(122,78,206,48,8,grad(78,126,'#3a2416ee','#22140cee'),'#c8955a',1.6)
  let boss=mobs.find(e=>e.boss||e.type===7||(mode==='weapon'&&e.type===5))
+ if(mode==='trial'){let cfg=JOB_ADVANCEMENT_CONFIG[trial.tier-1];fit('전직 시험 : '+cfg.label+' · '+Math.ceil(trial.time)+'초',225,96,190,13,'#fff','center',900,OL,2.4);let q=boss?boss.hp/boss.max:0;box(134,112,182,8,4,'rgba(0,0,0,0.45)','#1a0e08',1.2);if(q>0)box(134,112,182*q,8,4,grad(112,120,'#ffb040','#ff3a1a'));return}
  if(mode!=='stage'){
-  txt('던전 : '+DUNGEONS.find(o=>o.mode===mode).n,225,94,13,'#fff','center',900)
-  if((mode==='gem'||mode==='weapon')&&boss){txt((mode==='gem'?'수정 슬라임왕  ':'바위왕  ')+Math.min(100,Math.floor(dDamage/dMax*100))+'% 피해',225,108,9.5,'#9ae8ff','center',800);bar(134,115,182,8,boss.hp/boss.max,'#5ad0ff')}
-  else{txt('남은 시간 '+Math.ceil(dTime)+'초 · '+fmt(dGain)+(mode==='exp'?' EXP':' G'),225,108,9.5,'#ffd87a','center',800);bar(134,115,182,8,dTime/30,'#ffc040')}
+  txt('던전 : '+DUNGEONS.find(o=>o.mode===mode).n,225,92,13,'#fff','center',900)
+  if((mode==='gem'||mode==='weapon')&&boss){txt((mode==='gem'?'수정 슬라임왕  ':'바위왕  ')+Math.min(100,Math.floor(dDamage/dMax*100))+'% 피해',225,105,9.5,'#9ae8ff','center',800);bar(134,112,182,8,boss.hp/boss.max,'#5ad0ff')}
+  else{txt('남은 시간 '+Math.ceil(dTime)+'초 · '+fmt(dGain)+(mode==='exp'?' EXP':' G'),225,105,9.5,'#ffd87a','center',800);bar(134,112,182,8,dTime/30,'#ffc040')}
   return
  }
  // 스테이지 이름만 글자로, 웨이브 진행은 아래 막대(웨이브 수만큼 눈금)로만 표시. 보스가 나오면 막대가 보스 HP로 바뀝니다.
- let bs=isBossStage(),ny=99;if(bs){let b=.6+.4*Math.sin(clock*6);box(128,ny-8,40,15,4,grad(ny-8,ny+7,'#ff5a3a','#b01a10'),'#ffd0a0',1.2);c.save();c.globalAlpha=b;box(128,ny-8,40,15,4,null,'#fff',1.5);c.restore();txt('BOSS',148,ny,10,'#fff','center',900,OL,2)}
+ let bs=isBossStage(),ny=96;if(bs){let b=.6+.4*Math.sin(clock*6);box(128,ny-8,40,15,4,grad(ny-8,ny+7,'#ff5a3a','#b01a10'),'#ffd0a0',1.2);c.save();c.globalAlpha=b;box(128,ny-8,40,15,4,null,'#fff',1.5);c.restore();txt('BOSS',148,ny,10,'#fff','center',900,OL,2)}
  fit('STAGE '+p.chap+'-'+p.sub+' : '+THEMES[theme()].n,bs?248:225,ny,bs?150:190,14,'#fff','center',900,OL,2.4)
- let bx=134,by=115,bw=182,bh=9,q=boss?boss.hp/boss.max:(wave-1+Math.max(0,1-(queue.length+mobs.length)/waveSize))/WAVES;
+ let bx=134,by=112,bw=182,bh=8,q=boss?boss.hp/boss.max:(wave-1+Math.max(0,1-(queue.length+mobs.length)/waveSize))/WAVES;
  box(bx,by,bw,bh,bh/2,'rgba(0,0,0,0.45)','#1a0e08',1.2)
  if(q>0){c.save();c.beginPath();c.roundRect(bx,by,bw,bh,bh/2);c.clip();let g=c.createLinearGradient(bx,0,bx+bw,0);if(boss||bs){g.addColorStop(0,'#ffb040');g.addColorStop(1,'#ff3a1a')}else{g.addColorStop(0,'#ffe85a');g.addColorStop(1,'#9aff4a')}box(bx,by,bw*Math.min(1,q),bh,0,g);box(bx,by+1,bw*Math.min(1,q),bh*.35,0,'#ffffff55');c.restore()}
  if(!boss)for(let k=1;k<WAVES;k++){let x=bx+bw*k/WAVES;line([x,by+1.5,x,by+bh-1.5],'#ffffff66',1.2)}
 
 }
-let paused=false;const PBTN=[401,59,28,28];
+let paused=false;const PBTN=[401,66,28,28];
 // 성벽이 무너지면 팝업 없이 한 단계 이전 스테이지로 돌아가 바로 이어서 싸웁니다 (1-1은 그대로 다시).
 function wallFall(){drag=null;let from=p.chap+'-'+p.sub;if(p.sub>1)p.sub--;else if(p.chap>1){p.chap--;p.sub=SUBS-1}
  p.hp=maxHP();save();resetWave();bannerFx={t:'성벽이 무너졌습니다',sub:from+' → '+p.chap+'-'+p.sub+' 로 돌아가 다시 싸웁니다',life:2.4};beep(300,160,.35,'triangle',.08)}
@@ -1198,14 +1234,12 @@ function toggles(){
 const navW=()=>(W-8)/5;
 function nav(){
  box(-OX,NAVTOP,W,800-NAVTOP,0,grad(NAVTOP,800,'#3a2416','#22140c'));line([-OX,NAVTOP+1,W-OX,NAVTOP+1],OL,2)
- ;['능력치','장비','스킬','던전','상점'].forEach((t,i)=>{
+ ;['스텟','장비','스킬','던전','상점'].forEach((t,i)=>{
   let w=navW(),x=-OX+4+i*w,v=['stat','equip','skill','dungeon','shop'][i],on=!charOpen&&opened&&v===view;
-  if(on){c.save();c.shadowColor='#ff9a2a';c.shadowBlur=12}box(x+2,NAVTOP+4,w-4,40,8,grad(NAVTOP+4,NAVTOP+44,...(on?['#6e4a2e','#4a2e1c']:['#5a3c26','#3a2416'])),on?'#ffd27a':OL,on?2.4:1.5);if(on)c.restore();box(x+4,NAVTOP+6,w-8,8,5,on?'#ffd27a30':'#ffffff10')
-  txt(t,x+w/2,NAVTOP+24.5,15,on?'#ffe08a':'#f0dcc0','center',900,OL,3)
+  if(on){c.save();c.shadowColor='#ff9a2a';c.shadowBlur=12}box(x+2,NAVTOP+4,w-4,48,8,grad(NAVTOP+4,NAVTOP+52,...(on?['#6e4a2e','#4a2e1c']:['#5a3c26','#3a2416'])),on?'#ffd27a':OL,on?2.4:1.5);if(on)c.restore();box(x+4,NAVTOP+6,w-8,8,5,on?'#ffd27a30':'#ffffff10')
+  txt(t,x+w/2,NAVTOP+28.5,15,on?'#ffe08a':'#f0dcc0','center',900,OL,3)
   if(i===4&&tkSum()){oval(x+w-9,NAVTOP+6,7.5,7.5,'#e8402a','#fff',1);txt(tkSum(),x+w-9,NAVTOP+6.5,9,'#fff','center',900)}
  })
- box(-OX,792,W,8,0,'#1a0e08');let q=p.exp/needExp();if(q>0)box(-OX,792,W*q,8,0,grad(792,800,'#ffe07a','#d89020'))
- txt('EXP '+(q*100).toFixed(1)+'%',225,796.3,7.5,'#fff','center',900,OL,2)
 }
 function render(){adminFill();eqUpdate();
  if(charOpen){c.save();c.translate(OX,EX/2);charView();c.restore();c.save();c.translate(OX,EX);nav();c.restore();return}
@@ -1244,7 +1278,7 @@ function render(){adminFill();eqUpdate();
 
 // ───────── 스테이지 선택 창 (배너 왼쪽 작은 지도 버튼) ─────────
 let stageSel=false,selChap=1,selSub=1;
-const sIdxOf=(ch,sb)=>(ch-1)*SUBS+sb-1,maxChap=()=>Math.floor(p.maxI/SUBS)+1,SELBTN=[94,64,24,24];
+const sIdxOf=(ch,sb)=>(ch-1)*SUBS+sb-1,maxChap=()=>Math.floor(p.maxI/SUBS)+1,SELBTN=[94,68,24,24];
 function openStageSel(on){drag=null;stageSel=on;if(on){selChap=p.chap;selSub=p.sub;charOpen=false}}
 function mapIcon(x,y,s=1){at(x,y,s,()=>{poly([-8,-6,-3,-8,3,-6,8,-8,8,6,3,8,-3,6,-8,8],'#f4e2b0',OL,1.4);line([-3,-8,-3,6],'#b89a60',1);line([3,-6,3,8],'#b89a60',1);c.beginPath();c.moveTo(-6,4);c.quadraticCurveTo(-2,-2,2,2);c.quadraticCurveTo(5,4,5,-3);paint(null,'#c8602a',1.2);line([3.5,-5,6.5,-2],'#e02a1a',1.4);line([6.5,-5,3.5,-2],'#e02a1a',1.4)})}
 function stageSelBtn(){let [x,y,w,h]=SELBTN;box(x,y,w,h,6,grad(y,y+h,'#6a4628','#3a2416'),'#e8c07a',1.6);box(x+2,y+2,w-4,h*.4,4,'#ffffff1e');mapIcon(x+w/2,y+h/2,.95)}
@@ -1560,6 +1594,21 @@ function eqInit(){
 #equipUI .slot .clm{position:absolute;left:0;right:0;bottom:9%;text-align:center;z-index:2;color:#3a2010;font-size:clamp(7.5px,2cqw,10px);font-weight:900}#equipUI .slot .clm b{background:linear-gradient(#ffe07a,#f0a020);border-radius:3px;padding:1px 4px}
 #equipUI .slot.claim{box-shadow:0 0 2cqw #ffd23a;animation:pulse 1s infinite}
 #equipUI .slot .pg{position:absolute;left:0;right:0;bottom:10%;text-align:center;z-index:2;color:#e8dcc4;font-size:clamp(7px,1.9cqw,9px);font-weight:900;text-shadow:0 1px 0 #000,0 0 3px #000}
+#equipUI .etab.sm{font-size:clamp(11px,3cqw,13px)}#equipUI .etab.sm.active{padding-top:1.1cqw}
+#equipUI .jbody{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;padding:1.6cqw 0 3cqw;color:#4a2a10;scrollbar-width:none}#equipUI .jbody::-webkit-scrollbar{display:none}
+#equipUI .jtop{display:flex;gap:3cqw;align-items:center;background:#2e1c10d8;border:.4cqw solid #7a5232;border-radius:2.4cqw;padding:2cqw;color:#fff3dc}
+#equipUI .jfig{width:30cqw;height:30cqw;flex:none;background:radial-gradient(#5a3c26,#2e1c10);border-radius:2cqw;border:.4cqw solid #c8955a}
+#equipUI .jinfo{min-width:0;display:flex;flex-direction:column;gap:1cqw}#equipUI .jinfo b{font-size:4.6cqw}#equipUI .jinfo i{font-style:normal;font-size:3cqw;color:#ffd84d;margin-left:1cqw}#equipUI .jinfo small{font-size:2.8cqw;line-height:1.35;color:#e8d4b0}#equipUI .jinfo small.g{color:#9aff8a;font-weight:800}
+#equipUI .jsel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2cqw;margin-top:2.4cqw}
+#equipUI .jc{all:unset;cursor:pointer;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:.6cqw;padding:1.6cqw 1cqw;background:linear-gradient(#5e3c28,#3a2416);border:.45cqw solid #2b1608;border-radius:2.4cqw;color:#fff3dc;text-align:center}
+#equipUI .jc.on{border-color:#ffd84d;box-shadow:0 0 2.4cqw #ffd84d88}#equipUI .jc canvas{width:17cqw;height:17cqw}#equipUI .jc b{font-size:3.6cqw}#equipUI .jc small{font-size:2.4cqw;line-height:1.3;color:#d8c4a0}
+#equipUI .jadv{margin-top:2.4cqw;background:#2e1c10d8;border:.4cqw solid #7a5232;border-radius:2.4cqw;padding:1.6cqw 2cqw;color:#fff3dc}#equipUI .jh{font-weight:900;font-size:3.6cqw;color:#ffe9c0;margin-bottom:1cqw}
+#equipUI .jq{display:flex;align-items:center;gap:2cqw;padding:1.2cqw 0;border-top:.3cqw solid #ffffff14;font-size:3cqw}#equipUI .jq:first-of-type{border-top:none}
+#equipUI .jq .jt{font-weight:900;width:17cqw;flex:none}#equipUI .jq .jd{flex:1;min-width:0;color:#d8c4a0;font-size:2.7cqw}#equipUI .jq.done .jt,#equipUI .jq.done .jd{color:#9aff8a}#equipUI .jq.next .jt{color:#ffd84d}#equipUI .jq .jl{color:#8a7a6a;font-weight:800}
+#equipUI .jq button{all:unset;cursor:pointer;flex:none;padding:1cqw 2.6cqw;border-radius:1.6cqw;font-weight:900;font-size:2.9cqw;color:#3a2010;background:linear-gradient(#ffe07a,#f0a020);border:.3cqw solid #5a3410}#equipUI .jq button:disabled{background:#5a4a3a;color:#a89a8a;cursor:default}
+#equipUI .free{display:flex;flex-direction:column;align-items:center;gap:4cqw;padding-top:4cqw}#equipUI .fslots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2cqw;width:100%}
+#equipUI .fs{position:relative;aspect-ratio:1/1;background:#2e1c10d8;border:.45cqw solid #7a5232;border-radius:2cqw;display:flex;align-items:flex-end;justify-content:center;padding-bottom:1.2cqw;color:#e8d4b0;font-weight:900;font-size:2.8cqw}#equipUI .fs .lk{position:absolute;left:50%;top:42%;width:34%;transform:translate(-50%,-50%)}
+#equipUI .fmsg{text-align:center;font-weight:900;font-size:4.4cqw;color:#4a2a10;background:#fff3dccc;border:.4cqw solid #a8743c;border-radius:2.4cqw;padding:3cqw 5cqw}#equipUI .fmsg small{font-size:3cqw;color:#7a5a3a}
 #equipUI .etext .stx{color:#FFD84D;letter-spacing:-1px;margin-left:1cqw;font-size:3cqw}
 #equipUI .slot.lock{cursor:default}
 #equipUI .slot.lock::after{content:'';position:absolute;inset:12%;background:#0008;border-radius:8%;pointer-events:none}
@@ -1582,6 +1631,7 @@ function paintCanvasIcon(el,cat,id){if(!el?.getContext)return;let prev=c,s=el.wi
 const iconHTML=(cat,id)=>'<div class="icw">'+(cat==='s'&&imgOk(SLIMG[id])?'<img src="'+SLING_PATH(id+1)+'" alt="">':'<canvas width="96" height="96" data-ic="'+cat+':'+id+'"></canvas>')+'</div>';
 const frameHTML=r=>uiOk('frame_'+FRAME_KEYS[r])?'<img class="fr" src="'+UI_ASSETS.frames[FRAME_KEYS[r]]+'" alt="">':'';
 function eqBuild(){
+ if(view==='stat')return statBuild();
  let cat=etab,inv=p.inv[cat],eq=p.eq[cat],sid=eqSel>=0&&inv[eqSel]?eqSel:eq,tabs='',rows=TIERS[cat],slots='';
  for(let k of CATS){let on=k===etab,key=on?'tabActive':'tabInactive',img=uiOk(key),h=on?EQ_TABH+2:EQ_TABH-6,icon='';
   tabs+='<button class="etab'+(on?' on active':'')+(img?' img':'')+'" data-action="et:'+k+'" style="height:'+(h/W*100)+'cqw'+(img?';--bg:url('+UI_ASSETS[key]+')':'')+'">'+icon+'<span>'+CATN[k]+'</span></button>'}
@@ -1606,10 +1656,10 @@ function eqPaint(){eqUI.querySelectorAll('canvas[data-ic]').forEach(el=>{let [k,
 }
 function eqUpdate(){
  if(!DOMUI)return;eqInit();
- let off=panOff(),top=panelTopV()+EX+off,bot=NAVTOP+EX,show=view==='equip'&&opened&&!charOpen&&!stageSel&&top<bot-4;
+ let off=panOff(),top=panelTopV()+EX+off,bot=NAVTOP+EX,isStat=view==='stat',show=(view==='equip'||isStat)&&opened&&!charOpen&&!stageSel&&top<bot-4;
  eqUI.hidden=!show;if(!show)return
- let s=eqUI.style;s.top=(top/H*100)+'%';s.height=(Math.max(0,bot-top)/H*100)+'%';s.opacity=drag?.mode==='pull'?.35:1
- let sig=JSON.stringify([etab,p.inv[etab],p.cnt?.[etab],p.eq[etab],p.eq,etab==='p'?[p.party,p.pets,petSel,petSlotSel,PETS.map((_,i)=>msDone(i)),PETS.map((_,i)=>msNow(i))]:0,eqSel,FRAME_KEYS.map(k=>uiOk('frame_'+k)),['tabActive','tabInactive','boxEquipped','panelParchment','slotLocked'].map(uiOk),SLIMG.map(imgOk),W]);
+ let s=eqUI.style;s.top=(top/H*100)+'%';s.height=(Math.max(0,(isStat&&statTab==='stat'?Math.min(bot,top+34):bot)-top)/H*100)+'%';s.opacity=drag?.mode==='pull'?.35:1
+ let sig=JSON.stringify([view==='stat'?['stat',statTab,p.job,p.jobTier,p.plv,mode,JOB_IDS.map(k=>imgOk(JOBIMG[k]))]:0,etab,p.inv[etab],p.cnt?.[etab],p.eq[etab],p.eq,etab==='p'?[p.party,p.pets,petSel,petSlotSel,PETS.map((_,i)=>msDone(i)),PETS.map((_,i)=>msNow(i))]:0,eqSel,FRAME_KEYS.map(k=>uiOk('frame_'+k)),['tabActive','tabInactive','boxEquipped','panelParchment','slotLocked'].map(uiOk),SLIMG.map(imgOk),W]);
  if(sig!==eqSig){let sc=eqUI.querySelector('.egrid')?.scrollTop||0;eqSig=sig;eqBuild();let g=eqUI.querySelector('.egrid');if(g)g.scrollTop=sc}
 }
 // 펫 탭: 위 박스 = 출전 슬롯 3칸 현황판, 아래 = 펫 20종 그리드
@@ -1632,7 +1682,85 @@ function petBuild(tabs){
  eqUI.innerHTML='<i class="handle"></i><div class="etabs">'+tabs+'</div><div class="ebody'+(pimg?' img':'')+'"'+(pimg?' style="--bg:url('+UI_ASSETS.panelParchment+')"':'')+'><div class="ebox pet'+(bimg?' img':'')+'"'+(bimg?' style="--bg:url('+UI_ASSETS.boxEquipped+')"':'')+'>'+slots+'<div class="etext"><b>'+head+'</b><small>'+sub+'</small></div>'+bt+info+'</div><div class="mbar"><span>장착 '+partyN()+'/3 · 총 펫 공격력 '+sum+'%</span><span>보유 '+Object.keys(p.pets).length+'/20</span></div><div class="egrid">'+grid+'</div></div>'
  eqPaint()
 }
+// ───────── 직업 효과 (발사 수·각도·배율·폭발·관통·치명) ─────────
+function jobFx(){
+ let J=JOB_CONFIG[p.job],t=p.jobTier||0;
+ if(!J)return {mul:1,n:0,spread:.13,splash:0,splashMul:0,pierce:0,crit:0};
+ return {mul:J.atkMultiplier*(1+(J.tierAtkBonus||0)*t),n:J.projectileCountByTier[t]||1,spread:J.spreadAngleDeg?J.spreadAngleDeg*Math.PI/180:.13,
+  splash:J.splashRadius?J.splashRadius+(J.splashPerTier||0)*t:0,splashMul:(J.splashDamage||0)+(J.splashDamagePerTier||0)*t,pierce:Math.floor((J.piercePerTier||0)*t),crit:(J.critPerTier||0)*t/100}
+}
+function shotPlan(kind){let j=jobFx(),base=armed[1]?5:kind==='multi'?3:1;return {n:Math.max(base,j.n),spread:j.spread,j}}
+function splashHit(b,e){
+ let j=b.job;if(!j||!j.splash)return;ring(b.x,b.y,j.splash,'#ffb04a');burst(b.x,b.y,'#ff8a3a',10);beep(160,60,.18,'triangle',.08)
+ for(let o of mobs)if(o!==e&&o.hp>0&&dist(o.x-b.x,o.y-b.y)<j.splash+o.r)hurt(o,b.damage*j.splashMul,{small:true})
+}
+// ───────── 전직 시험 (전용 보스, 제한 시간) ─────────
+let trial=null;
+function enterTrial(tier){
+ let cfg=JOB_ADVANCEMENT_CONFIG[tier-1];if(!cfg)return;
+ if(!p.job)return toast('먼저 직업을 선택하세요');if(mode!=='stage')return toast('다른 콘텐츠 진행 중입니다');
+ if((p.jobTier||0)!==tier-1)return toast('이전 전직을 먼저 마치세요');if(p.plv<cfg.reqLevel)return toast('플레이어 Lv.'+cfg.reqLevel+' 이상 필요합니다');
+ clearField();mode='trial';trial={tier,time:cfg.timeLimitSec,max:cfg.timeLimitSec};started=true;p.hp=maxHP();
+ spawn(5,{x:W/2,boss:true,sp:TRIAL_BOSS_SP});let e=mobs[mobs.length-1];e.hp=e.max=cfg.bossHp;e.trialAtk=cfg.bossAtk;
+ opened=false;bannerFx={t:cfg.label+' 시험',sub:JOB_CONFIG[p.job].name+' · 제한 시간 '+cfg.timeLimitSec+'초 안에 보스를 쓰러뜨리세요',life:2.4};bossWarn=2.2
+}
+function endTrial(win){
+ let t=trial;trial=null;mode='stage';clearField();p.hp=maxHP();
+ if(win){p.jobTier=t.tier;save();resetWave();[523,659,784,1046,1318].forEach((a,i)=>beep(a,a*1.02,.3,'sine',.09,i*.08));
+  dialog('전직 성공!','<div class="card" style="--rc:#ffd23a"><canvas id="reward0" width="160" height="160"></canvas><h2>'+JOB_CONFIG[p.job].name+' · '+JOB_CONFIG[p.job].tierNames[t.tier]+'</h2></div>'+jobSummary(),btn('확인','close',false,'gold'));paintJob('#reward0',p.job,t.tier)}
+ else{save();resetWave();dialog('전직 시험 실패','보스를 제한 시간 안에 쓰러뜨리지 못했거나 성벽이 무너졌습니다.<br>능력치와 장비를 강화한 뒤 다시 도전하세요.',btn('확인','close',false,'gold'))}
+}
+function jobSummary(){let J=JOB_CONFIG[p.job],j=jobFx();if(!J)return '직업 없음';return '공격력 x'+j.mul.toFixed(2)+' · 발사 '+Math.max(1,j.n)+'발'+(j.splash?' · 폭발 범위 '+j.splash+' (피해 '+Math.round(j.splashMul*100)+'%)':'')+(j.pierce?' · 관통 +'+j.pierce:'')+(j.crit?' · 치명타 +'+Math.round(j.crit*100)+'%':'')}
+// ───────── 서 있는 캐릭터 (job_*.png 가 없을 때 그리는 카툰 스탠딩) ─────────
+function jobFigure(job,tier,x,y,s){
+ let J=JOB_CONFIG[job],col=J?J.color:'#3b3f8c',dk=mixHex(col,'#000000',.35);
+ at(x,y,s,()=>{
+  if(tier>0){let g=c.createRadialGradient(0,-10,6,0,-10,60);g.addColorStop(0,'#ffe27a66');g.addColorStop(1,'#ffe27a00');oval(0,-10,60,60,g);for(let i=0;i<tier;i++)star(-24+i*12,-74,4.5,'#ffd84d')}
+  oval(0,52,26,6,'#0004')
+  for(let sg of [-1,1])box(sg*9-5,26,10,24,4,'#4a3020',OL,1.6)
+  poly([-20,30,-15,-8,15,-8,20,30],grad(-8,30,col,dk),OL,2);line([0,-6,0,28],dk,2);box(-16,10,32,5,2,'#8a5a30',OL,1.2);box(-3,9,6,7,1,'#ffd36a',OL,1)
+  if(job==='bomber'){oval(15,14,9,10,'#6a4a2a',OL,1.6);for(let k=0;k<2;k++)oval(12+k*7,6,4,4,'#2a2a30',OL,1)}
+  oval(0,-22,16,16,'#ffdcbc',OL,1.8);for(let i of [-1,1]){oval(6*i,-21,2.8,3.6,OL);oval(6*i+.9,-22.4,1.1,1.3,'#fff')}c.beginPath();c.arc(0,-16,3.4,.25,Math.PI-.25);paint(null,OL,1.4);oval(-10,-16,2.6,1.4,'#ff8a7a88');oval(10,-16,2.6,1.4,'#ff8a7a88')
+  if(job==='sniper'){poly([-18,-30,-8,-42,10,-42,18,-30],'#3a5a2a',OL,1.6);box(-18,-33,36,5,2,'#2a4a1e',OL,1.2);box(6,-31,10,4,1,'#88ccff',OL,1)}
+  else if(job==='bomber'){c.beginPath();c.ellipse(0,-32,18,10,0,Math.PI,TAU);c.closePath();paint('#c89a3a',OL,1.6);box(-19,-33,38,4,2,'#8a5a20',OL,1);oval(-7,-36,5,4,'#bfe8ff',OL,1);oval(7,-36,5,4,'#bfe8ff',OL,1)}
+  else if(job==='shotgun'){poly([-20,-30,0,-48,20,-30],'#2e3a70',OL,1.6);box(-20,-32,40,5,2,'#202850',OL,1.2);line([12,-40,22,-50],'#e84a3a',3)}
+  else{poly([-18,-30,-4,-50,4,-50,18,-30],'#3b3f8c',OL,1.6)}
+  // 손에 든 무기
+  if(job==='sniper')at(22,0,1,()=>{line([0,30,0,-36],OL,5);line([0,30,0,-36],'#8a5a30',3);line([-6,-36,6,-36],'#5a3a20',3);box(-3,-20,6,12,2,'#4a5a6a',OL,1);oval(0,-22,3,3,'#9ae8ff',OL,1)})
+  else if(job==='bomber')at(-24,4,1,()=>{oval(0,0,9,9,'#2a2a30',OL,1.6);line([4,-7,9,-14],'#c8a070',2);star(10,-15,4,'#ffb04a')})
+  else if(job==='shotgun')at(24,2,1,()=>{line([0,22,0,4],'#8a5a30',4);for(let a of [-.5,0,.5])line([0,4,Math.sin(a)*14,4-Math.cos(a)*16],'#8a5a30',3.4)})
+  else at(22,0,1,()=>{line([0,30,0,-20],'#8a5a30',3.4);poly([0,-28,5,-20,0,-12,-5,-20],'#6ad0ff',OL,1)})
+  for(let sg of [-1,1])oval(sg*18,6,4.5,4.5,'#ffdcbc',OL,1.2)
+ })
+}
+function paintJob(sel,job,tier){let el=typeof sel==='string'?$(sel):sel;if(!el?.getContext)return;let prev=c,s=el.width;c=el.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,s,s);
+ if(job&&imgOk(JOBIMG[job]))containImg(JOBIMG[job],s*.08,s*.04,s*.84,s*.92);else jobFigure(job,tier,s/2,s*.56,s/140);c=prev}
+// ───────── 스텟 패널 (직업 / 능력치 / 해방) HTML ─────────
+let statTab='stat';
+const STAT_TABS=[['job','직업'],['stat','능력치'],['free','해방']];
+function statBuild(){
+ let tabs='',compact=statTab==='stat';
+ for(let [k,n] of STAT_TABS){let on=k===statTab,key=on?'tabActive':'tabInactive',img=uiOk(key),h=compact?(on?30:25):(on?EQ_TABH+2:EQ_TABH-6);
+  tabs+='<button class="etab'+(on?' on active':'')+(img?' img':'')+(compact?' sm':'')+'" data-action="st:'+k+'" style="height:'+(h/W*100)+'cqw'+(img?';--bg:url('+UI_ASSETS[key]+')':'')+'"><span>'+n+'</span></button>'}
+ let pimg=uiOk('panelParchment'),body='';
+ if(statTab==='job'){
+  let J=JOB_CONFIG[p.job],t=p.jobTier||0;
+  body+='<div class="jtop"><canvas class="jfig" width="280" height="280" data-job="'+(p.job||'')+':'+t+'"></canvas><div class="jinfo">'+(J?'<b>'+J.name+' <i>'+J.tierNames[t]+'</i></b><small>'+J.desc+'</small><small class="g">'+jobSummary()+'</small><small>'+J.tierBonusDesc+'</small>':'<b>직업 없음</b><small>아래에서 직업을 하나 고르세요. 직업마다 새총 쏘는 방식이 달라집니다.</small>')+'</div></div>'
+  body+='<div class="jsel">'+JOB_IDS.map(k=>{let C=JOB_CONFIG[k];return '<button class="jc'+(p.job===k?' on':'')+'" data-action="job:'+k+'"><canvas width="120" height="120" data-job="'+k+':'+(p.job===k?t:0)+'"></canvas><b>'+C.name+'</b><small>'+C.desc+'</small></button>'}).join('')+'</div>'
+  body+='<div class="jadv"><div class="jh">전직 퀘스트</div>'+JOB_ADVANCEMENT_CONFIG.map(a=>{let done=t>=a.tier,next=t===a.tier-1,ok=next&&p.job&&p.plv>=a.reqLevel;
+   return '<div class="jq'+(done?' done':next?' next':'')+'"><span class="jt">'+a.label+'</span><span class="jd">'+(done?'완료 ✓':'Lv.'+a.reqLevel+' · 보스 HP '+fmt(a.bossHp)+' · '+a.timeLimitSec+'초')+'</span>'+(done?'':next?'<button data-action="trial:'+a.tier+'"'+(ok?'':' disabled')+'>'+(ok?'시험 도전':p.job?'Lv.'+a.reqLevel+' 필요':'직업 선택')+'</button>':'<span class="jl">잠김</span>')+'</div>'}).join('')+'</div>'
+ }else if(statTab==='free'){
+  body='<div class="free"><div class="fslots">'+['화염','냉기','번개','독','빛'].map(n=>'<div class="fs">'+LOCK_SVG+'<span>'+n+'</span></div>').join('')+'</div><div class="fmsg">추후 업데이트 예정<br><small>해방 시스템 준비 중입니다</small></div></div>'
+ }
+ eqUI.innerHTML='<i class="handle"></i><div class="etabs" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+tabs+'</div>'+(compact?'':'<div class="ebody'+(pimg?' img':'')+'"'+(pimg?' style="--bg:url('+UI_ASSETS.panelParchment+')"':'')+'><div class="jbody">'+body+'</div></div>')
+ eqUI.querySelectorAll('canvas[data-job]').forEach(el=>{let [k,tt]=el.dataset.job.split(':');paintJob(el,k||null,+tt||0)})
+}
 function eqAction(a){
+ if(a.startsWith('st:')){let k=a.slice(3);if(statTab!==k){statTab=k;rise=FD>1?0:1;beep(520,700,.05)}return true}
+ if(a.startsWith('job:')){let k=a.slice(4);if(p.job===k)return true;if(!p.job){p.job=k;save();beep(530,1040,.15);toast(JOB_CONFIG[k].name+' 선택');return true}
+  dialog('직업 변경','<b>'+JOB_CONFIG[p.job].name+'</b> → <b>'+JOB_CONFIG[k].name+'</b><br>전직 단계('+JOB_CONFIG[p.job].tierNames[p.jobTier||0]+')는 그대로 유지됩니다.',btn('취소','close')+btn('변경','jobset:'+k,false,'gold'));return true}
+ if(a.startsWith('jobset:')){p.job=a.slice(7);save();modal.hidden=true;beep(530,1040,.15);toast(JOB_CONFIG[p.job].name+'(으)로 변경');return true}
+ if(a.startsWith('trial:')){enterTrial(+a.slice(6));return true}
  if(a.startsWith('ps:')){let k=+a.slice(3);petSlotSel=k;petSel=p.party[k]??-1;beep(560,760,.05);return true}
  if(a.startsWith('pet:')){let id=+a.slice(4);if(petSel===id&&p.pets[id])openPet(id);else if(petSel===id&&msDone(id))claimPet(id);else{petSel=id;beep(560,760,.05)}return true}
  if(a==='pinfo'){if(petSel>=0&&p.pets[petSel])openPet(petSel);return true}
@@ -1719,7 +1847,7 @@ function panelTap(x,y){
   let b=skillBtns(),inR=r=>r&&x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3];
   if(inR(b.up))skillUp(selSkill);else if(inR(b.eq))skillSlot(selSkill);return
  }
- if(view==='stat'){let i=Math.floor(cy/ROW.stat),bw=(ROW.stat-5)*4/3;if(i>=0&&i<5&&cy%ROW.stat<ROW.stat-3){if(x>=Rr-4-bw&&x<=Rr)buyStat(i,10);else if(x>=Rr-8-bw*2&&x<Rr-6-bw)buyStat(i,1)}}
+ if(view==='stat'&&statTab==='stat'){let i=Math.floor(cy/ROW.stat),bw=(ROW.stat-5)*4/3;if(i>=0&&i<5&&cy%ROW.stat<ROW.stat-3){if(x>=Rr-4-bw&&x<=Rr)buyStat(i,10);else if(x>=Rr-8-bw*2&&x<Rr-6-bw)buyStat(i,1)}}
  if(view==='dungeon')return dungeonTap(x,y);
 }
 function point(e){let r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
@@ -1741,7 +1869,7 @@ canvas.onpointerdown=e=>{
  if(x>=332&&x<=400&&sy>=82-BUP&&sy<130-BUP){if(sy<106-BUP){if(!p.admin)return;auto=!auto;nextShot=0;return toast(auto?'[ADMIN] 자동사냥 ON':'[ADMIN] 자동사냥 OFF')}fast=!fast;return}
  if(paused&&!(opened&&y>=panelTop()-6&&x>=PL()-10&&x<=PR()+10))return setPause(false)
  if(!tallOpen()){let L=skillList();for(let k=0;k<L.length;k++){let [u,v]=skillPos(k);if(dist(x-u,sy-v)<20)return useSkill(L[k].slot)}}
- if(swipeZone(y)&&x>=PL()-10&&x<=PR()+10&&!(view==='equip'&&DOMUI)&&(tall()||(dist(x-PX,y-FD-PY)>=46&&!(x>=60&&x<=164&&y-FD>=490&&y-FD<=544)))){drag={mode:'swipe',x,y,sx,sy,t0:performance.now()}}
+ if(swipeZone(y)&&x>=PL()-10&&x<=PR()+10&&!((view==='equip'||view==='stat')&&DOMUI)&&(tall()||(dist(x-PX,y-FD-PY)>=46&&!(x>=60&&x<=164&&y-FD>=490&&y-FD<=544)))){drag={mode:'swipe',x,y,sx,sy,t0:performance.now()}}
  else if(opened&&y>=panelTop()-(view==='equip'?6:0)&&x>=PL()-10&&x<=PR()+10){if(view==='dungeon'||view==='skill'||view==='shop'||y<scrollTop())return panelTap(x,y);drag={mode:'scroll',sy0:sy,sc0:pScroll[view]||0,x,y,moved:false}}
  else if(dist(x-PX,y-FD-PY)<46)drag={mode:'pull',dx:0,dy:0,len:0,x:sx,y:sy}
  else if(x>=66&&x<=158&&y-FD>=494&&y-FD<=540){
