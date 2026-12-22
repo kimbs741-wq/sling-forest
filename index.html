@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V9.12</title>
+<title>새총 키우기 · V9.13</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -219,7 +219,7 @@ function slingshotSprite(kind,tier){
  return null;
 }
 const slingTiers=()=>({frame:(gi(p.eq.s)?.r??0)+1,base:(gi(p.eq.w)?.r??0)+1}); // 장착 새총/성벽 등급 → 단계 (노말 = 1)
-let slingFx={te:9,rx:0,ry:0,ang:0},slingTilt=0;   // 발사 반동·진동 상태, 현재 본체 기울기(rad)
+let slingFx={te:9,rx:0,ry:0,ang:0},slingTilt=0,launcherTop=false; // launcherTop: 당기는 중 패널 위에 다시 그리는 두 번째 패스(조준선은 이때 한 번만)   // 발사 반동·진동 상태, 현재 본체 기울기(rad)
 function jobSprite(jobId,tier){
  if(!jobId)return null;let key=jobId+'_'+tier,c0=jobSpriteCache[key];if(c0!==undefined)return c0==='wait'?null:c0;
  jobSpriteCache[key]='wait';
@@ -1157,6 +1157,52 @@ function rack(){
  for(let i=1;i<3;i++)line([x+i*29+.5,y+6,x+i*29+.5,y+29],OL,1.4)
  let a=.3+.18*Math.sin(clock*2.6);c.save();c.globalAlpha=a;c.lineCap='round';c.beginPath();c.moveTo(x+70,y-4);c.quadraticCurveTo(x+102,y-40,PX-18,PY-10);paint(null,'#fff6c8',4);poly([PX-14,PY-6,PX-26,PY-9,PX-18,PY-19],'#fff6c8');c.restore()
 }
+// ───────── 조준선 (V9.13): 유선형 도트 궤적 + 타깃 마커 ─────────
+const AIM_GUIDE_CONFIG = {
+  dotSpacing: 16,           // 도트 간격(px)
+  dotRadiusStart: 4.5,      // 시작 부근 도트 반지름(px)
+  dotRadiusEnd: 1.8,        // 끝 부근 도트 반지름(px)
+  dotAlphaStart: 0.90,      // 시작 투명도
+  dotAlphaEnd: 0.12,        // 끝 투명도
+  flowSpeed: 42,            // 도트가 발사 방향으로 흘러가는 속도(px/s)
+  fillColor: '#fff4d4',     // 황토 흙길 위에서 잘 보이는 따뜻한 크림색
+  chargeColor: '#ffd275',   // 풀차지(85% 이상) 시 은은한 금빛 강조색
+  outlineColor: 'rgba(54, 31, 14, 0.55)', // 배경과 분리해주는 얇은 잉크 테두리
+  outlineWidth: 1.4,
+  startFadePx: 26,          // 산탄 등 다발 발사 시 새총 직후 겹침 완화 구간
+  // ↓ 추가 항목: 풀차지 기준 · 타깃 마커 · 탄환 잔상
+  chargeAt: 0.85,           // 이 당김 비율 이상이면 chargeColor
+  markerColor: '#fff4d4',   // 적 조준 마커(링+모서리 표시) 색
+  markerPad: 5,             // 적 반지름보다 얼마나 크게 그릴지(px)
+  endMarkerRadius: 5,       // 적이 없을 때 사거리 끝 착탄 표시 반지름
+  trailDots: 4,             // 날아가는 탄환 뒤 잔상 도트 수
+  trailSpacing: 7,          // 잔상 도트 간격(px)
+};
+// 경로(점 목록)를 따라 일정 간격으로 흘러가는 도트를 그림
+function aimDots(pts,col,multi){
+ const G=AIM_GUIDE_CONFIG;let segs=[],tot=0;
+ for(let i=1;i<pts.length;i++){let l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);segs.push(l);tot+=l}
+ if(tot<1)return;let ph=(clock*G.flowSpeed)%G.dotSpacing,si=0,acc=0;
+ c.save();c.lineWidth=G.outlineWidth;c.strokeStyle=G.outlineColor;c.fillStyle=col;
+ for(let d=ph;d<=tot;d+=G.dotSpacing){
+  while(si<segs.length-1&&acc+segs[si]<d){acc+=segs[si];si++}
+  let k=segs[si]?(d-acc)/segs[si]:0,x=pts[si][0]+(pts[si+1][0]-pts[si][0])*k,y=pts[si][1]+(pts[si+1][1]-pts[si][1])*k,t=d/tot;
+  let a=G.dotAlphaStart+(G.dotAlphaEnd-G.dotAlphaStart)*t;if(multi)a*=clamp(d/G.startFadePx,0,1);if(a<=.01)continue;
+  let r=G.dotRadiusStart+(G.dotRadiusEnd-G.dotRadiusStart)*t;
+  c.globalAlpha=a;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.stroke();
+ }
+ c.restore()
+}
+// 적 조준 마커: 잉크 외곽 링 + 크림 링 + 네 모서리 표시 (천천히 회전)
+function aimMarker(x,y,r,col){
+ const G=AIM_GUIDE_CONFIG;let R0=r+G.markerPad+Math.sin(clock*6)*1.2,rot=clock*.9;
+ c.save();c.translate(x,y);c.lineCap='round';
+ c.globalAlpha=.9;c.beginPath();c.arc(0,0,R0,0,TAU);c.strokeStyle=G.outlineColor;c.lineWidth=3.6;c.stroke();c.strokeStyle=col;c.lineWidth=1.8;c.stroke();
+ c.rotate(rot);for(let k=0;k<4;k++){c.rotate(Math.PI/2);c.beginPath();c.moveTo(R0+2.5,0);c.lineTo(R0+7.5,0);c.strokeStyle=G.outlineColor;c.lineWidth=4;c.stroke();c.strokeStyle=col;c.lineWidth=2;c.stroke()}
+ c.restore()
+}
+// 사거리 끝 착탄 표시 (적이 없을 때)
+function aimEnd(x,y,col){const G=AIM_GUIDE_CONFIG;c.save();c.globalAlpha=.55;c.beginPath();c.ellipse(x,y,G.endMarkerRadius*1.6,G.endMarkerRadius,0,0,TAU);c.strokeStyle=G.outlineColor;c.lineWidth=3;c.stroke();c.strokeStyle=col;c.lineWidth=1.4;c.stroke();c.restore()}
 // 고무줄 한 가닥: 외곽선 → 본색 → 둥근 하이라이트 (3중 튜브)
 function slingBand(ax,ay,bx,by,th,C,back){
  let dx=bx-ax,dy=by-ay,m=Math.hypot(dx,dy)||1,nx=-dy/m,ny=dx/m;if(ny>0){nx=-nx;ny=-ny} // 하이라이트는 위쪽 면
@@ -1203,21 +1249,22 @@ function launcher(){
   oval(PX,PY+27,40,11,'#2b1e1645');oval(PX,PY+23,34,10,'#6b4a30',OL,2);oval(PX,PY+20,28,8,'#b08850',OL,1.6);oval(PX,PY+19.5,19,5,'#5a5e62',OL,1.2)
   Mesh3D.fork(PX,fc,p.eq.s,tilt,S);let ay=fc-S*.75+tilt*S*.09+4;tips=[[PX-S*.79,ay],[PX+S*.79,ay]]
  }
- if(d&&d.len>=MIN_PULL){
+ if(d&&d.len>=MIN_PULL&&launcherTop){
   // 발사 경로: 탄환 폭의 반투명 단색 띠 (장착 새총 등급색). 적에 닿으면 끊기고, 관통 탄환은 관통 횟수만큼 이어지며, 산탄은 탄환마다 그립니다.
-  let r0=armed[0]?17:9,rr=gi(p.eq.s).r,kind=ammoKind(),n=shotPlan(kind).n,sp0=shotPlan(kind).spread,pierce=(kind==='pierce'?1+gi(p.eq.a).r:0)+jobFx().pierce,a0=Math.atan2(-d.dx,d.dy),hits=[],col=rr===5?'hsl('+(clock*140%360)+' 100% 66%)':RC[rr];
-  c.save();c.lineJoin='round';c.lineCap='round';c.beginPath()
+  // 발사 경로: 크림색 유선형 도트(풀차지 시 금빛)가 발사 방향으로 흐름. 적에 닿으면 끊기고 타깃 마커, 관통 탄환은 관통 횟수만큼 이어지며, 산탄은 탄환마다 그림.
+  let r0=armed[0]?17:9,kind=ammoKind(),n=shotPlan(kind).n,sp0=shotPlan(kind).spread,pierce=(kind==='pierce'?1+gi(p.eq.a).r:0)+jobFx().pierce,a0=Math.atan2(-d.dx,d.dy),hits=[],ends=[],G=AIM_GUIDE_CONFIG,col=q>=G.chargeAt?G.chargeColor:G.fillColor;
   for(let k=0;k<n;k++){
-   let a=clamp(a0+(k-(n-1)/2)*sp0,-1.44,1.44),vx=Math.sin(a)*9,vy=-Math.cos(a)*9,u=PX,w=PY,seen=new Set(),steps=Math.ceil(shotDist(d.len/MAXPULL)/9);c.moveTo(u,w)
+   let a=clamp(a0+(k-(n-1)/2)*sp0,-1.44,1.44),vx=Math.sin(a)*9,vy=-Math.cos(a)*9,u=PX,w=PY,seen=new Set(),steps=Math.ceil(shotDist(d.len/MAXPULL)/9),pts=[[u,w]],hit=false;
    for(let i=0;i<steps;i++){
-    u+=vx;w+=vy;let lo=roadL(w+EX)+r0-OX,hi=roadR(w+EX)-r0-OX;if(u<lo||u>hi){c.lineTo(clamp(u,lo,hi),w);break}
-    if(w<80-EX-FD)break;c.lineTo(u,w)
+    u+=vx;w+=vy;let lo=roadL(w+EX)+r0-OX,hi=roadR(w+EX)-r0-OX;if(u<lo||u>hi){pts.push([clamp(u,lo,hi),w]);hit=true;break}
+    if(w<80-EX-FD){hit=true;break}pts.push([u,w])
     let e=mobs.find(m=>m.hp>0&&!seen.has(m)&&dist(u+OX-m.x,w+EX-m.y)<m.r+r0);
-    if(e){seen.add(e);if(seen.size>pierce){hits.push(e);break}}
+    if(e){seen.add(e);if(seen.size>pierce){hits.push(e);hit=true;break}}
    }
+   aimDots(pts,col,n>1);if(!hit)ends.push(pts[pts.length-1]);
   }
-  c.globalAlpha=.36;c.strokeStyle=col;c.lineWidth=r0*2;c.stroke()
-  c.globalAlpha=.8;for(let e of new Set(hits))oval(e.x-OX,e.y-EX-FD,e.r+4,e.r+4,null,col,2.5);c.restore()
+  for(let [u,w] of ends)aimEnd(u,w,col);
+  for(let e of new Set(hits))aimMarker(e.x-OX,e.y-EX,e.r,G.markerColor); // launcher는 field(FD 이동) 안에서 그려지므로 FD는 빼지 않음
  }
  {// 3중 탄성 고무줄 + 가죽 주머니: 장력(당김 비율)이 클수록 고무줄이 가늘어짐
   let th=(C.bandThicknessIdle+(C.bandThicknessMax-C.bandThicknessIdle)*q)*K,mx=(tips[0][0]+tips[1][0])/2,my=(tips[0][1]+tips[1][1])/2;
@@ -1483,8 +1530,10 @@ function render(){adminFill();eqUpdate();navUpdate();
  field(()=>{fortress();p.party.forEach((id,k)=>{if(id==null)return;let [x,y]=PETPOS[k],fly=k===2,b=Math.sin(clock*3+k)*(fly?4:1.5);oval(x,fly?y+30:470,fly?10:13,fly?3:4,fly?'#2b1e1630':'#2b1e1650');if(fly){c.save();c.globalAlpha=.5;oval(x,y+b,20,20,null,'#fff6c8',1.2);c.restore()}Mesh3D.pet(x,y+b,id,15)});rack()})
  field(launcher);field(wallHP)
  for(let b of shots){
-  let u=b.x-b.vx*.056,v=b.y-b.vy*.056
-  line([b.x,b.y,u,v],b.hot?'#ff6314aa':'#ffda7377',b.r*1.45);line([b.x,b.y,u,v],'#fff7ce',b.r*.54)
+  {// 비행 잔상: 진행 반대쪽으로 작아지며 사라지는 크림 도트 (불붙은 탄환은 주황)
+   const G=AIM_GUIDE_CONFIG;let sp=Math.hypot(b.vx,b.vy)||1,ux=-b.vx/sp,uy=-b.vy/sp;c.save();c.lineWidth=G.outlineWidth;c.strokeStyle=G.outlineColor;c.fillStyle=b.hot?'#ff9a4a':G.fillColor;
+   for(let k=1;k<=G.trailDots;k++){let t=k/(G.trailDots+1),dd=b.r*.6+k*G.trailSpacing;c.globalAlpha=.75*(1-t);c.beginPath();c.arc(b.x+ux*dd,b.y+uy*dd,Math.max(1,b.r*.42*(1-t*.75)),0,TAU);c.fill();c.stroke()}
+   c.restore()}
   bullet(b.x,b.y,b.ammo,b.r,b.hot,b.spin)
  }
  for(let b of pshots){oval(b.x,b.y,6,6,'#fff6b0','#ffb030',1.5);star(b.x,b.y,8,'#fffbe0')}
@@ -1499,7 +1548,7 @@ function render(){adminFill();eqUpdate();navUpdate();
  c.globalAlpha=1
  if(freezeT>0){c.save();c.globalAlpha=.18;box(0,TOPH-FD,W,408+EX,0,'#bff4ff');c.restore()}
  c.restore()
- if(drag?.mode==='pull'){pan(.35);c.save();c.translate(0,FD);field(launcher);c.restore()}else pan(1)
+ if(drag?.mode==='pull'){pan(.35);c.save();c.translate(0,FD);launcherTop=true;field(launcher);launcherTop=false;c.restore()}else pan(1)
  if(paused&&!charOpen){c.save();c.globalAlpha=.42;box(0,0,W,H,0,'#000');c.restore();let M=W/2,Y=250+FD+EX*.3;box(M-120,Y,240,78,14,grad(Y,Y+78,'#3a2416f0','#22140cf0'),'#ffd87a',2);txt('일시정지',M,Y+28,24,'#ffe07a','center',900,'#1e1008',4);txt('Ⅱ 버튼이나 전장을 누르면 계속합니다',M,Y+58,11,'#fff3dc','center',800)}
  c.save();c.translate(OX,0);topBar();c.save();c.translate(0,-BUP);stageBanner();c.restore();if(mode==='stage')stageSelBtn();if(p.admin){box(4,64,46,15,5,grad(64,79,'#ff5a3a','#b01a10'),'#ffd0a0',1.2);txt('ADMIN',27,71.8,9.5,'#fff','center',900,OL,2)}toggles();c.restore()
  c.save();c.translate(OX,EX);nav();c.restore()
