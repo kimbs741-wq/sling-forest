@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V9.15</title>
+<title>새총 키우기 · V9.16</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -383,7 +383,7 @@ function tree2(x,y,z){at(x,y,z,()=>{
 function pine(x,y,z){at(x,y,z,()=>{oval(3,36,18,6,'#2b1e1633');box(-3,24,6,12,2,'#6a4428',OL,1.6);for(let k=0;k<3;k++){let w=22-k*5,t=-k*14;poly([-w,t+26,0,t-6,w,t+26],'#3f5e2a',OL,2);poly([-w*.55,t+22,0,t-1,w*.15,t+22],'#56773a')}})}
 function bush(x,y,z){at(x,y,z,()=>{let P=[[-8,0,9],[6,-2,10],[0,-7,8]];for(let [a,b,r] of P)oval(a,b,r+2,r+2,OL);for(let [a,b,r] of P){oval(a,b,r,r,'#5c7c30');oval(a-2,b-3,r*.5,r*.42,'#84a24a')}})}
 let W=450,H=800,OX=0,EX=0;
-const NAVTOP=750,FDC=199,STATUP=24;
+let NAVTOP=750;const FDC=199,STATUP=24; // NAVTOP: 하단 바 윗선(논리 좌표). 브라우저에서는 NAV_UI_CONFIG.barHeightPx 에 맞춰 navUpdate()가 다시 계산
 // 배경 이미지가 없을 때 쓰는 챕터별 기본 배경 (테마마다 한 번만 그려 캐시)
 const LANDS=[
  {g:['#7b9546','#869f50','#7a9446'],gl:['#6a873a77','#9cb66077'],path:['#b09260','#c3a56f'],dot:['#a8895a77','#d6bc8c66'],tuft:['#55723088','#6a8a3a'],flower:1,side:'bush'},
@@ -2212,22 +2212,57 @@ function statBuild(){
 const NAV_VIEWS=['stat','equip','skill','dungeon','shop'],NAV_NAMES=['스텟','장비','스킬','던전','상점'];
 function navTap(i){let v=NAV_VIEWS[i];if(charOpen){charOpen=false;view=v;opened=true;rise=1;return}if(opened&&view===v)opened=false;else{if(!opened||view!==v)rise=FD>1?0:1;view=v;opened=true}}
 // ───────── 하단 메뉴 HTML (nav_bar_bg / nav_active / nav_inactive, 글자 전용) ─────────
-let navUI=null,navSig='';
+// ───────── 하단 내비게이션 바 (V9.16) ─────────
+const NAV_UI_CONFIG = {
+  barBgSrc:     './images/nav_bar_bg.png',
+  tabIdleSrc:   './images/nav_tab_idle.png',
+  tabActiveSrc: './images/nav_tab_active.png',
+  barHeightPx:  58,     // 하단 제스처 영역(safe-area) 제외한 순수 바 높이
+  showIcons:    true,   // false로 바꾸면 깔끔한 텍스트 전용 탭으로 전환
+  // ↓ 추가 항목
+  barHeightMinMax: [42, 72], // 논리 좌표 기준 바 높이 안전 범위 (아주 작거나 큰 화면 보호)
+  legacyTabIdleSrc:   './images/nav_inactive.png', // 새 파일이 없을 때 쓰는 이전 버전 파일 이름
+  legacyTabActiveSrc: './images/nav_active.png',
+};
+// 탭 아이콘 (24×24 인라인 SVG, 글자색을 따라감)
+const NAV_ICONS=[
+ '<path d="M4 20V13M10 20V8M16 20V11M22 20H2"/><path d="M14 5l3-2.5L20 5" />',                                           // 스텟: 막대 + 상승
+ '<path d="M12 21v-7M12 14L6.5 4.5M12 14l5.5-9.5"/><path d="M6.5 4.5c2 3 9 3 11 0" stroke-dasharray="2 2.2"/>',              // 장비: 새총
+ '<path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2z"/><path d="M19 17.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>', // 스킬: 반짝임
+ '<path d="M3 21V10l4-3 5 -4 5 4 4 3v11"/><path d="M9 21v-6a3 3 0 0 1 6 0v6M3 21h18"/>',                                      // 던전: 성문
+ '<path d="M5 8h14l-1.2 12.5H6.2z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/>',                                                // 상점: 가방
+];
+const NAVIMG={};
+for(const [k,src] of [['bar',NAV_UI_CONFIG.barBgSrc],['idle',NAV_UI_CONFIG.tabIdleSrc],['active',NAV_UI_CONFIG.tabActiveSrc],['idleOld',NAV_UI_CONFIG.legacyTabIdleSrc],['activeOld',NAV_UI_CONFIG.legacyTabActiveSrc]])NAVIMG[k]=loadUi(src);
+const navImg=k=>imgOk(NAVIMG[k])?NAVIMG[k].src:imgOk(NAVIMG[k+'Old'])?NAVIMG[k+'Old'].src:null;  // 새 이름 → 이전 이름 → 없음(CSS)
+let navUI=null,navSig='',navCh=0;
+// 화면에 실제로 보이는 캔버스 배율로 barHeightPx(CSS px)를 논리 좌표로 바꿔 NAVTOP 갱신
+function navFit(){let ch=canvas.getBoundingClientRect?.().height||0;if(!ch||ch===navCh)return;navCh=ch;let [lo,hi]=NAV_UI_CONFIG.barHeightMinMax,bar=clamp(Math.round(NAV_UI_CONFIG.barHeightPx*H/ch),lo,hi);NAVTOP=800-bar}
 function navUpdate(){
  if(!DOMUI)return;
  if(!navUI){
-  document.head.insertAdjacentHTML('beforeend','<style>#navUI{position:absolute;left:0;bottom:0;width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:1.1cqw 2.6cqw;z-index:3;background:linear-gradient(#3a2416,#22140c);border-top:.45cqw solid #1e1008}#navUI.img{background:var(--bg) no-repeat center/100% 100%;border:none}'
-   +'#navUI .nav-item{all:unset;box-sizing:border-box;flex:1;height:100%;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;user-select:none;font-size:clamp(13px,3.8cqw,15px);font-weight:800;font-family:inherit;line-height:1;color:#f4ecd8;text-shadow:0 1.5px 2px rgba(25,12,5,.9);background:linear-gradient(#5a3c26,#3a2416);border:.35cqw solid #1e1008;border-radius:1.8cqw}'
-   +'#navUI .nav-item.img{background:var(--bg) no-repeat center/100% 100%;border:none;border-radius:0}'
-   +'#navUI .nav-item.active{color:#ffe57f;text-shadow:0 0 5px rgba(255,215,0,.45),0 1.5px 2px rgba(35,15,0,.95);padding-top:2px;background:linear-gradient(#6e4a2e,#4a2e1c);border-color:#ffd27a;box-shadow:0 0 2.4cqw #ff9a2a88}'
-   +'#navUI .nav-item.active.img{background:var(--bg) no-repeat center/100% 100%;border:none;box-shadow:none}'
-   +'#navUI .bd{position:absolute;top:-1px;right:-1px;width:15px;height:15px;background:#e63946;border-radius:50%;border:1px solid #fff;color:#fff;font-size:9px;font-weight:bold;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.3);line-height:1}</style>');
+  document.head.insertAdjacentHTML('beforeend','<style>'
+   +'#navUI{position:absolute;left:0;bottom:0;width:100%;box-sizing:border-box;display:flex;align-items:stretch;padding:3px 1.4cqw 3px;z-index:3;background:linear-gradient(180deg,#4a3020 0%,#2e1c10 100%);border-top:2px solid #9e7a48;box-shadow:inset 0 1px 0 rgba(255,220,160,.2),0 0 0 1px #261409,0 -3px 8px rgba(0,0,0,.35)}'
+   +'#navUI.img{background:var(--bg) no-repeat center/100% 100%;border-top:none}'
+   +'#navUI .nav-item{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;font-family:inherit;line-height:1;font-size:clamp(11px,2.9cqw,13px);font-weight:700;letter-spacing:-.01em;color:#e6d4b0;text-shadow:0 1px 1.5px rgba(0,0,0,.75);border-radius:8px;transition:color .15s,transform .12s}'
+   +'#navUI .nav-item:active{transform:scale(.95)}'
+   +'#navUI .nav-item+.nav-item::before{content:"";position:absolute;left:0;top:24%;bottom:24%;width:1px;background:linear-gradient(transparent,rgba(158,122,72,.5),transparent)}'
+   +'#navUI .nav-item svg{width:clamp(18px,5cqw,22px);height:clamp(18px,5cqw,22px);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}'
+   +'#navUI.txt .nav-item{font-size:clamp(13px,3.7cqw,15px);font-weight:800}'
+   +'#navUI .nav-item.active{color:#ffe7a6;background:linear-gradient(180deg,#7a5232,#55361f);box-shadow:inset 0 0 0 1.5px #c9a062,inset 0 1px 0 rgba(255,230,180,.35),0 0 0 1px #261409,0 2px 4px rgba(0,0,0,.45)}'
+   +'#navUI .nav-item.active::before,#navUI .nav-item.active+.nav-item::before{display:none}'
+   +'#navUI .nav-item.active::after{content:"";position:absolute;top:3px;left:32%;right:32%;height:2px;border-radius:2px;background:#f0c45c;box-shadow:0 0 6px #f0c45c}'
+   +'#navUI .nav-item.img{background:var(--bg) no-repeat center/100% 100%;box-shadow:none}#navUI .nav-item.img::after{display:none}'
+   +'#navUI .bd{position:absolute;top:2px;right:14%;min-width:15px;height:15px;padding:0 3px;box-sizing:border-box;background:#c0392b;border-radius:8px;border:1.5px solid #ffe7c2;color:#fff;font-size:9px;font-weight:800;text-shadow:none;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.4);line-height:1}'
+   +'</style>');
   modal.insertAdjacentHTML('beforebegin','<nav id="navUI"></nav>');navUI=$('#navUI')
  }
+ navFit();
  let s2=navUI.style;s2.height=((800-NAVTOP)/H*100)+'%';
- let act=NAV_VIEWS.map(v=>!charOpen&&opened&&v===view),sig=JSON.stringify([act,tkSum(),['navBarBg','navActive','navInactive'].map(uiOk)]);if(sig===navSig)return;navSig=sig
- let bg=uiOk('navBarBg');navUI.className=bg?'img':'';navUI.style.setProperty('--bg',bg?'url('+UI_ASSETS.navBarBg+')':'none')
- navUI.innerHTML=NAV_NAMES.map((n,i)=>{let on=act[i],key=on?'navActive':'navInactive',img=uiOk(key);return '<button class="nav-item '+(on?'active':'inactive')+(img?' img':'')+'" data-action="nav:'+i+'"'+(img?' style="--bg:url('+UI_ASSETS[key]+')"':'')+'>'+n+(i===4&&tkSum()?'<span class="bd">'+tkSum()+'</span>':'')+'</button>'}).join('')
+ let act=NAV_VIEWS.map(v=>!charOpen&&opened&&v===view),badge=[canPromote()?'!':'',0,0,0,tkSum()||''],
+  sig=JSON.stringify([act,badge,NAV_UI_CONFIG.showIcons,['bar','idle','active'].map(navImg)]);if(sig===navSig)return;navSig=sig
+ let bg=navImg('bar');navUI.className=(bg?'img':'')+(NAV_UI_CONFIG.showIcons?'':' txt');navUI.style.setProperty('--bg',bg?'url('+bg+')':'none')
+ navUI.innerHTML=NAV_NAMES.map((n,i)=>{let on=act[i],img=navImg(on?'active':'idle');return '<button class="nav-item'+(on?' active':'')+(img?' img':'')+'" data-action="nav:'+i+'" aria-label="'+n+'"'+(img?' style="--bg:url('+img+')"':'')+'>'+(NAV_UI_CONFIG.showIcons?'<svg viewBox="0 0 24 24" aria-hidden="true">'+NAV_ICONS[i]+'</svg>':'')+'<span>'+n+'</span>'+(badge[i]?'<span class="bd">'+badge[i]+'</span>':'')+'</button>'}).join('')
 }
 function eqAction(a){
  if(a.startsWith('nav:')){navTap(+a.slice(4));return true}
