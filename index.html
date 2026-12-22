@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V9.17</title>
+<title>새총 키우기 · V9.18</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -383,7 +383,10 @@ function tree2(x,y,z){at(x,y,z,()=>{
 function pine(x,y,z){at(x,y,z,()=>{oval(3,36,18,6,'#2b1e1633');box(-3,24,6,12,2,'#6a4428',OL,1.6);for(let k=0;k<3;k++){let w=22-k*5,t=-k*14;poly([-w,t+26,0,t-6,w,t+26],'#3f5e2a',OL,2);poly([-w*.55,t+22,0,t-1,w*.15,t+22],'#56773a')}})}
 function bush(x,y,z){at(x,y,z,()=>{let P=[[-8,0,9],[6,-2,10],[0,-7,8]];for(let [a,b,r] of P)oval(a,b,r+2,r+2,OL);for(let [a,b,r] of P){oval(a,b,r,r,'#5c7c30');oval(a-2,b-3,r*.5,r*.42,'#84a24a')}})}
 let W=450,H=800,OX=0,EX=0;
-let NAVTOP=750;const FDC=199,STATUP=24; // NAVTOP: 하단 바 윗선(논리 좌표). 브라우저에서는 NAV_UI_CONFIG.barHeightPx 에 맞춰 navUpdate()가 다시 계산
+let NAVTOP=750;
+// 스텟 패널(직업·능력치·승급 공통)을 다른 메뉴보다 얼마나 더 올릴지(논리 좌표). V9.18: 24 → 24+80 (능력치 목록 4.5~5줄)
+const STAT_PANEL_RAISE=80;
+const FDC=199,STATUP=24+STAT_PANEL_RAISE; // NAVTOP: 하단 바 윗선(논리 좌표). 브라우저에서는 NAV_UI_CONFIG.barHeightPx 에 맞춰 navUpdate()가 다시 계산
 // 배경 이미지가 없을 때 쓰는 챕터별 기본 배경 (테마마다 한 번만 그려 캐시)
 const LANDS=[
  {g:['#7b9546','#869f50','#7a9446'],gl:['#6a873a77','#9cb66077'],path:['#b09260','#c3a56f'],dot:['#a8895a77','#d6bc8c66'],tuft:['#55723088','#6a8a3a'],flower:1,side:'bush'},
@@ -520,19 +523,26 @@ const gearCost=(cat,id)=>Math.round(40*(1+id*.35)*1.13**((p.inv[cat][id]||1)-1))
 // ───────── 능력치 12종 (V9.9) : 밸런스는 STAT_CONFIG 한 곳에서 수정 ─────────
 // value(L) = baseValue + perLevel*L (+ floor(quad*L²)) , cap 이 있으면 상한, unit/dec 는 표기용
 const STAT_CONFIG={
- atk:      {id:'atk',      name:'공격력',       category:'atk', baseValue:20, perLevel:5,   quad:.1, maxLevel:999, baseCost:25, costScale:1.115, unit:'',  dec:0, desc:'새총 기본 공격력'},
- critRate: {id:'critRate', name:'치명타 확률',  category:'atk', baseValue:0,  perLevel:.1,  cap:100, maxLevel:1000,baseCost:35, costScale:1.012, unit:'%', dec:1, desc:'치명타가 터질 확률 (최대 100.0%)'},
- critDmg:  {id:'critDmg',  name:'치명타 데미지',category:'atk', baseValue:225,perLevel:2,   maxLevel:500, baseCost:40, costScale:1.02,  unit:'%', dec:0, desc:'치명타 피해 배율'},
- bossDmg:  {id:'bossDmg',  name:'보스 피해량',  category:'atk', baseValue:0,  perLevel:1,   maxLevel:500, baseCost:50, costScale:1.02,  unit:'%', dec:0, desc:'보스(스테이지·던전·전직)에게 주는 추가 피해'},
- range:    {id:'range',    name:'발사거리',     category:'shot',baseValue:100,perLevel:1.5, cap:200, maxLevel:67,  baseCost:40, costScale:1.08,  unit:'%', dec:1, desc:'탄환 비거리와 초기 속도 (최대 2.0배)'},
- accuracy: {id:'accuracy', name:'정확도',       category:'shot',baseValue:0,  perLevel:1,   maxLevel:160, baseCost:40, costScale:1.035, unit:'',  dec:0, desc:'고레벨 적에게 MISS 가 나는 확률을 줄임'},
- petAtk:   {id:'petAtk',   name:'펫 공격력',    category:'pet', baseValue:0,  perLevel:2,   maxLevel:1000,baseCost:45, costScale:1.02,  unit:'',  dec:0, desc:'장착한 모든 펫의 공격력에 더해짐'},
- petAtkSpd:{id:'petAtkSpd',name:'펫 공격속도',  category:'pet', baseValue:0,  perLevel:2,   maxLevel:200, baseCost:50, costScale:1.03,  unit:'%', dec:0, desc:'펫 공격 간격 단축'},
- wallHp:   {id:'wallHp',   name:'벽 체력',      category:'wall',baseValue:0,  perLevel:40,  maxLevel:999, baseCost:30, costScale:1.03,  unit:'',  dec:0, desc:'장착 성벽 HP 에 더해지는 최대 HP'},
- wallDef:  {id:'wallDef',  name:'벽 방어력',    category:'wall',baseValue:0,  perLevel:2,   maxLevel:1000,baseCost:40, costScale:1.025, unit:'',  dec:0, desc:'받는 피해 감소 (방어력 ÷ (방어력+200))'},
- goldGain: {id:'goldGain', name:'골드 획득량',  category:'farm',baseValue:0,  perLevel:2,   maxLevel:250, baseCost:60, costScale:1.04,  unit:'%', dec:0, desc:'처치·클리어 골드 증가'},
- expGain:  {id:'expGain',  name:'경험치 획득량',category:'farm',baseValue:0,  perLevel:2,   maxLevel:250, baseCost:60, costScale:1.04,  unit:'%', dec:0, desc:'획득 경험치 증가'}};
-const STAT_IDS=Object.keys(STAT_CONFIG),STAT_CATS=[['atk','공격'],['shot','사격'],['pet','펫'],['wall','성벽'],['farm','파밍']];
+ atk:      {id:'atk', icon:'./images/stat_atk.png',      name:'공격력',       category:'atk', baseValue:20, perLevel:5,   quad:.1, maxLevel:999, baseCost:25, costScale:1.115, unit:'',  dec:0, desc:'새총 기본 공격력'},
+ critRate: {id:'critRate', icon:'./images/stat_crit_rate.png', name:'치명타 확률',  category:'atk', baseValue:0,  perLevel:.1,  cap:100, maxLevel:1000,baseCost:35, costScale:1.012, unit:'%', dec:1, desc:'치명타가 터질 확률 (최대 100.0%)'},
+ critDmg:  {id:'critDmg', icon:'./images/stat_crit_dmg.png',  name:'치명타 데미지',category:'atk', baseValue:225,perLevel:2,   maxLevel:500, baseCost:40, costScale:1.02,  unit:'%', dec:0, desc:'치명타 피해 배율'},
+ bossDmg:  {id:'bossDmg', icon:'./images/stat_boss_dmg.png',  name:'보스 피해량',  category:'atk', baseValue:0,  perLevel:1,   maxLevel:500, baseCost:50, costScale:1.02,  unit:'%', dec:0, desc:'보스(스테이지·던전·전직)에게 주는 추가 피해'},
+ range:    {id:'range', icon:'./images/stat_range.png',    name:'발사거리',     category:'shot',baseValue:100,perLevel:1.5, cap:200, maxLevel:67,  baseCost:40, costScale:1.08,  unit:'%', dec:1, desc:'탄환 비거리와 초기 속도 (최대 2.0배)'},
+ accuracy: {id:'accuracy', icon:'./images/stat_accuracy.png', name:'정확도',       category:'shot',baseValue:0,  perLevel:1,   maxLevel:160, baseCost:40, costScale:1.035, unit:'',  dec:0, desc:'고레벨 적에게 MISS 가 나는 확률을 줄임'},
+ petAtk:   {id:'petAtk', icon:'./images/stat_pet_atk.png',   name:'펫 공격력',    category:'pet', baseValue:0,  perLevel:2,   maxLevel:1000,baseCost:45, costScale:1.02,  unit:'',  dec:0, desc:'장착한 모든 펫의 공격력에 더해짐'},
+ petAtkSpd:{id:'petAtkSpd', icon:'./images/stat_pet_spd.png',name:'펫 공격속도',  category:'pet', baseValue:0,  perLevel:2,   maxLevel:200, baseCost:50, costScale:1.03,  unit:'%', dec:0, desc:'펫 공격 간격 단축'},
+ wallHp:   {id:'wallHp', icon:'./images/stat_wall_hp.png',   name:'벽 체력',      category:'wall',baseValue:0,  perLevel:40,  maxLevel:999, baseCost:30, costScale:1.03,  unit:'',  dec:0, desc:'장착 성벽 HP 에 더해지는 최대 HP'},
+ wallDef:  {id:'wallDef', icon:'./images/stat_wall_def.png',  name:'벽 방어력',    category:'wall',baseValue:0,  perLevel:2,   maxLevel:1000,baseCost:40, costScale:1.025, unit:'',  dec:0, desc:'받는 피해 감소 (방어력 ÷ (방어력+200))'},
+ goldGain: {id:'goldGain', icon:'./images/stat_gold_gain.png', name:'골드 획득량',  category:'farm',baseValue:0,  perLevel:2,   maxLevel:250, baseCost:60, costScale:1.04,  unit:'%', dec:0, desc:'처치·클리어 골드 증가'},
+ expGain:  {id:'expGain', icon:'./images/stat_exp_gain.png',  name:'경험치 획득량',category:'farm',baseValue:0,  perLevel:2,   maxLevel:250, baseCost:60, costScale:1.04,  unit:'%', dec:0, desc:'획득 경험치 증가'}};
+const STAT_IDS=Object.keys(STAT_CONFIG),STAT_CATS=[['atk','⚔️ 공격'],['shot','🏹 사격'],['pet','🐾 펫'],['wall','🏰 성벽'],['farm','💰 파밍']];
+// 능력치 아이콘(icon): 파일마다 한 번만 확인, 없으면 카테고리 색 원형 임시 표식 (PNG 를 올리면 자동 반영)
+const statIconCache={};let statIconVer=0;
+function statIconOk(id){if(typeof Image!=='function')return false;let src=STAT_CONFIG[id].icon,e=statIconCache[src];
+ if(!e){let im=new Image();e=statIconCache[src]={state:'wait'};im.decoding='async';im.onload=()=>{e.state='ok';statIconVer++};im.onerror=()=>{e.state='fail'};im.src=src}
+ return e.state==='ok'}
+const STAT_CAT_COL={atk:'#c0533a',shot:'#3a82c4',pet:'#4f9a3a',wall:'#8a6a44',farm:'#c89a20'},STAT_GLYPH={atk:'공',critRate:'치',critDmg:'피',bossDmg:'보',range:'거',accuracy:'정',petAtk:'펫',petAtkSpd:'속',wallHp:'체',wallDef:'방',goldGain:'G',expGain:'X'};
+const statIconHTML=id=>statIconOk(id)?'<img class="stat-ic" src="'+STAT_CONFIG[id].icon+'" alt="">':'<span class="stat-ic ph" style="--c:'+STAT_CAT_COL[STAT_CONFIG[id].category]+'">'+STAT_GLYPH[id]+'</span>';
 const WALL_DEF_K=200,ACCURACY_CONFIG={perLevelMiss:4,accuracyFactor:.5,maxMiss:80,eliteLv:1,bossLv:3,trialLv:4};
 const RANGE_CONFIG={baseDist:340,pullMin:.55,maxMul:2};
 const statLv=id=>p.st?.[id]||0;
@@ -2015,14 +2025,24 @@ function eqInit(){
 #equipUI .rki.on{background:linear-gradient(180deg,#d89b44,#b57727);border-color:#6e4414}#equipUI .rki.on b{color:#2e1808}#equipUI .rki.lock{opacity:.5;filter:grayscale(.5)}
 .rkup{display:flex;flex-direction:column;align-items:center;gap:4px}.rkup h2{margin:6px 0 0;font-size:6cqw;color:#3b2313}.rkup p{margin:0;color:#6e4e34;font-weight:700}.rkup .rkb b{color:#4a7a1a}
 .cinfo .cbadge{display:flex;align-items:center;gap:1.4cqi}
-#equipUI .sth{margin:1.6cqw .6cqw .8cqw;padding-left:1.6cqw;font-size:3.1cqw;font-weight:900;color:#5a3418;border-left:1cqw solid var(--sc);line-height:1.2}#equipUI .sth:first-child{margin-top:.4cqw}
-#equipUI .sc-atk{--sc:#e0603a}#equipUI .sc-shot{--sc:#3a90d8}#equipUI .sc-pet{--sc:#5aa840}#equipUI .sc-wall{--sc:#9a7a52}#equipUI .sc-farm{--sc:#d8a020}
-#equipUI .str{display:flex;align-items:center;gap:1.6cqw;min-height:9.4cqw;margin-bottom:1.1cqw;padding:.8cqw 1.2cqw .8cqw 2cqw;background:linear-gradient(180deg,#5e3c28,#42291a);border:.3cqw solid #2a1a10;border-left:1cqw solid var(--sc);border-radius:1.6cqw;box-shadow:inset 0 .3cqw 0 #ffffff14}
-#equipUI .stn{flex:1.15;min-width:0;display:flex;flex-direction:column;line-height:1.15}#equipUI .stn b{color:#fff3dc;font-size:3.5cqw;font-weight:900;white-space:nowrap}#equipUI .stn span{color:#e6c373;font-size:2.7cqw;font-weight:800}
-#equipUI .stv{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;color:#f3e8d5;font-size:3.1cqw;font-weight:800;text-align:right}#equipUI .stv em{font-style:normal;color:#c8b090;font-size:2.5cqw}#equipUI .stv small{color:#7ae07a;font-size:2.7cqw;font-weight:900}
-#equipUI .stbs{flex:none;display:flex;gap:1cqw}#equipUI .stb{all:unset;box-sizing:border-box;cursor:pointer;width:11.6cqw;height:8.4cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;border-radius:1.4cqw;background:linear-gradient(#f8ecd0,#e0c89c);border:.3cqw solid #2a1a10;box-shadow:inset 0 -.5cqw 0 #0002}
-#equipUI .stb b{font-size:3cqw;color:#3a2416;font-weight:900}#equipUI .stb i{font-style:normal;font-size:2.3cqw;color:#7a4a1a;font-weight:900}#equipUI .stb i::before{content:'';display:inline-block;width:1.8cqw;height:1.8cqw;margin-right:.5cqw;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3a0,#e0a020);vertical-align:-.1cqw}
-#equipUI .stb.no{filter:grayscale(.85) brightness(.75)}#equipUI .stb.max{width:24.2cqw;cursor:default;font-size:3.4cqw;font-weight:900;color:#3a2416;filter:none;background:linear-gradient(#e8d8b8,#c8b090)}
+#equipUI .jbody.jlist{padding:0;overflow:hidden;display:flex;flex-direction:column}
+#equipUI .stat-list{flex:1;min-height:0;height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;padding:4px 8px 8px;box-sizing:border-box;touch-action:pan-y}#equipUI .stat-list *{touch-action:pan-y}
+#equipUI .stat-cat{box-sizing:border-box;height:22px;display:flex;align-items:center;padding:0 10px;font-size:11px;font-weight:700;color:#ffd685;background:linear-gradient(90deg,rgba(90,60,35,.9) 0%,rgba(55,35,20,.4) 70%,transparent 100%);border-left:3px solid #d49c43;border-radius:2px;margin:7px 0 4px 0;text-shadow:0 1px 2px rgba(0,0,0,.8);line-height:1}#equipUI .stat-cat:first-child{margin-top:2px}
+#equipUI .stat-row{display:flex;align-items:center;gap:8px;height:42px;padding:4px 10px;margin-bottom:5px;background:rgba(45,30,18,.85);border:1px solid #5a402a;border-radius:6px;box-sizing:border-box}
+#equipUI .stat-ic{width:30px;height:30px;flex-shrink:0;object-fit:contain}
+#equipUI .stat-ic.ph{display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 60%,#000));box-shadow:inset 0 0 0 2px #2a1a10,0 0 0 1px #d4ae73;color:#fff8e6;font-size:13px;font-weight:800;text-shadow:0 1px 1px #0009;box-sizing:border-box}
+#equipUI .stat-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.15}#equipUI .stat-nm b{font-size:13px;font-weight:700;color:#fff1d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#equipUI .stat-lv{font-size:10px;font-weight:600;color:#dcb378;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:3px;border:1px solid #6b4d2d;display:inline-block;width:fit-content;line-height:1.3}
+#equipUI .stat-val{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px;font-size:12px;color:#fff;line-height:1.2;text-align:right;white-space:nowrap}#equipUI .stat-val small{font-size:11px;font-weight:700;color:#4ade80}
+#equipUI .stat-btns{flex:none;display:flex;gap:4px}#equipUI .stat-val em{font-style:normal}
+/* 좁은 화면(420px 이하): '현재 → 다음' 대신 '현재' + 초록 '+상승량' 만 (능력치 이름이 잘리지 않게) */
+@media (max-width:420px){#equipUI .stat-val .nx{display:none}#equipUI .stat-row{gap:6px;padding:4px 8px}}
+#equipUI .stat-btn{all:unset;box-sizing:border-box;cursor:pointer;width:50px;height:32px;flex:none;padding:2px;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1;background:linear-gradient(to bottom,#d9a044,#9a6320);border:1px solid #f6cf7e;box-shadow:inset 0 1px 0 rgba(255,240,200,.45),0 1px 2px rgba(0,0,0,.5)}
+#equipUI .stat-btn:active{transform:translateY(1px)}
+#equipUI .stat-btn b{font-size:12px;font-weight:900;color:#fff;text-shadow:0 1px 1px rgba(60,30,0,.8)}
+#equipUI .stat-btn i{font-style:normal;font-size:9.5px;font-weight:800;color:#fff3d0;text-shadow:0 1px 1px rgba(60,30,0,.7);display:flex;align-items:center;gap:2px}#equipUI .stat-btn i::before{content:'';width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3a0,#e0a020 60%,#9a6010);box-shadow:0 0 0 .5px #5a3410}
+#equipUI .stat-btn.no{opacity:.6;filter:grayscale(.5)}
+#equipUI .stat-btn.max{width:104px;height:32px;cursor:default;font-size:12px;font-weight:900;color:#3a2416;background:linear-gradient(#e8d8b8,#c8b090);border-color:#8a6a44}
 #equipUI .jwrap{display:flex;gap:2.4cqw;height:100%;align-items:stretch;padding:2.2cqw 2.6cqw;box-sizing:border-box}
 #equipUI .jl{width:44%;display:flex;flex-direction:column;gap:1.8cqw;min-width:0}
 #equipUI .jcard{flex:1;min-height:0;display:flex;align-items:center;background:linear-gradient(180deg,#4b3322 0%,#362316 100%);border:1.5px solid #a8834d;box-shadow:inset 0 0 0 2px #2a1a10,inset 0 0 0 3px rgba(210,170,100,.45);border-radius:8px;overflow:hidden}
@@ -2085,8 +2105,8 @@ function eqUpdate(){
  let off=panOff(),top=panelTopV()+EX+off,bot=NAVTOP+EX,isStat=view==='stat',show=(view==='equip'||isStat)&&opened&&!charOpen&&!stageSel&&top<bot-4;
  eqUI.hidden=!show;if(!show)return
  let s=eqUI.style;s.top=(top/H*100)+'%';s.height=(Math.max(0,bot-top)/H*100)+'%';s.opacity=drag?.mode==='pull'?.35:1
- let sig=JSON.stringify([view==='stat'?['stat',statTab,p.job,p.jobTiers,p.plv,mode,jobSpriteVer,rankBadgeVer,p.rank,statTab==='rank'?(nextRank()?.missions||[]).map(m=>Math.min(missionVal(m),m.target)):0,statTab==='stat'?[p.st,STAT_IDS.map(id=>p.gold>=costN(id,1)),STAT_IDS.map(id=>p.gold>=costN(id,10))]:0]:0,etab,p.inv[etab],p.cnt?.[etab],p.eq[etab],p.eq,etab==='p'?[p.party,p.pets,petSel,petSlotSel,PETS.map((_,i)=>msDone(i)),PETS.map((_,i)=>msNow(i))]:0,eqSel,FRAME_KEYS.map(k=>uiOk('frame_'+k)),['tabActive','tabInactive','boxEquipped','panelParchment','slotLocked'].map(uiOk),SLIMG.map(imgOk),W]);
- if(sig!==eqSig){let sc=eqUI.querySelector('.egrid')?.scrollTop||0,js=eqUI.querySelector('.jbody')?.scrollTop||0;eqSig=sig;eqBuild();let g=eqUI.querySelector('.egrid');if(g)g.scrollTop=sc;let jb=eqUI.querySelector('.jbody');if(jb)jb.scrollTop=js}
+ let sig=JSON.stringify([view==='stat'?['stat',statTab,p.job,p.jobTiers,p.plv,mode,jobSpriteVer,rankBadgeVer,statIconVer,p.rank,statTab==='rank'?(nextRank()?.missions||[]).map(m=>Math.min(missionVal(m),m.target)):0,statTab==='stat'?[p.st,STAT_IDS.map(id=>p.gold>=costN(id,1)),STAT_IDS.map(id=>p.gold>=costN(id,10))]:0]:0,etab,p.inv[etab],p.cnt?.[etab],p.eq[etab],p.eq,etab==='p'?[p.party,p.pets,petSel,petSlotSel,PETS.map((_,i)=>msDone(i)),PETS.map((_,i)=>msNow(i))]:0,eqSel,FRAME_KEYS.map(k=>uiOk('frame_'+k)),['tabActive','tabInactive','boxEquipped','panelParchment','slotLocked'].map(uiOk),SLIMG.map(imgOk),W]);
+ if(sig!==eqSig){let sc=eqUI.querySelector('.egrid')?.scrollTop||0,js=eqUI.querySelector('.jbody')?.scrollTop||0,ls=eqUI.querySelector('.stat-list')?.scrollTop||0;eqSig=sig;eqBuild();let g=eqUI.querySelector('.egrid');if(g)g.scrollTop=sc;let jb=eqUI.querySelector('.jbody');if(jb)jb.scrollTop=js;let sl=eqUI.querySelector('.stat-list');if(sl)sl.scrollTop=ls}
 }
 // 펫 탭: 위 박스 = 출전 슬롯 3칸 현황판, 아래 = 펫 20종 그리드
 function petBuild(tabs){
@@ -2190,12 +2210,14 @@ function statBuild(){
    +'<div class="jr"><div class="jtop2"><div class="jh2">직업 설명</div>'+(J?'<div class="js">'+jobStatLine(p.job)+'</div><div class="jdsc">'+J.desc+'<br>'+J.tierBonusDesc+'</div>':'<div class="jdsc">저격수·폭격수·산탄수 중 하나를 고르면 새총 쏘는 방식이 바뀝니다.</div>')+'</div>'
    +'<div class="jnext"><span>'+(!J?'직업을 먼저 고르세요':nx?'다음 전직 : '+nx.label+' (Lv.'+nx.reqLevel+')':'최종 전직 달성')+'</span>'+(J&&nx?'<button class="'+(ok?'go':'')+'" data-action="advmodal">'+(ok?'전직 도전':'전직')+'</button>':'')+'</div></div></div>'
  }else if(statTab==='stat'){
-  // 능력치 12종: 카테고리 구분 + 행 (이름·Lv/MAX · 수치(+다음) · +1/+10 비용 버튼), 패널 높이 고정·안쪽 스크롤
-  for(const [cat,cn] of STAT_CATS){body+='<div class="sth sc-'+cat+'">'+cn+'</div>';
-   for(const id of STAT_IDS.filter(k=>STAT_CONFIG[k].category===cat)){let C=STAT_CONFIG[id],L=statLv(id),full=statFull(id),v=statFmt(id);
-    if(id==='wallDef')v='방어력 '+v+' <em>(피해 감소 '+(defReduce()*100).toFixed(1)+'%)</em>';
-    let bt=full?'<button class="stb max" disabled>MAX</button>':[1,10].map(n=>{let k=statSteps(id,n),c2=costN(id,n),ok=p.gold>=c2;return '<button class="stb'+(ok?'':' no')+'" data-action="sb:'+id+':'+n+'"><b>+'+k+'</b><i>'+fmt(c2)+'</i></button>'}).join('');
-    body+='<div class="str sc-'+cat+'" title="'+C.desc+'"><div class="stn"><b>'+C.name+'</b><span>'+(full?'MAX':'Lv.'+L)+'</span></div><div class="stv">'+v+(full?'':'<small>+'+statFmt(id,statVal(id,L+1)-sv(id))+'</small>')+'</div><div class="stbs">'+bt+'</div></div>'}}
+  // 능력치 12종 (V9.18): 카테고리 헤더 + 아이콘 · 이름/Lv 배지 · 현재→다음(+상승량) · +1/+10 금화 버튼. 목록만 부드럽게 스크롤
+  body='<div class="stat-list">';
+  for(const [cat,cn] of STAT_CATS){body+='<div class="stat-cat">'+cn+'</div>';
+   for(const id of STAT_IDS.filter(k=>STAT_CONFIG[k].category===cat)){let C=STAT_CONFIG[id],L=statLv(id),full=statFull(id),cur=statFmt(id),nx=full?'':statFmt(id,statVal(id,L+1)),dl=full?'':'+'+statFmt(id,statVal(id,L+1)-sv(id));
+    if(id==='wallDef')dl=(dl?dl+' · ':'')+'감소 '+(defReduce()*100).toFixed(1)+'%';
+    let bt=full?'<button class="stat-btn max" disabled>MAX</button>':[1,10].map(n=>{let k=statSteps(id,n),c2=costN(id,n),ok=p.gold>=c2;return '<button class="stat-btn'+(ok?'':' no')+'" data-action="sb:'+id+':'+n+'"><b>+'+k+'</b><i>'+fmt(c2)+'</i></button>'}).join('');
+    body+='<div class="stat-row" title="'+C.desc+'">'+statIconHTML(id)+'<div class="stat-nm"><b>'+C.name+'</b><span class="stat-lv">'+(full?'MAX':'Lv.'+L)+'</span></div><div class="stat-val"><span>'+cur+(full?'':'<em class="nx"> → '+nx+'</em>')+'</span>'+(dl?'<small>'+dl+'</small>':'')+'</div><div class="stat-btns">'+bt+'</div></div>'}}
+  body+='</div>';
  }else if(statTab==='rank'){
   // 작위 승급: 현재 작위 카드 · 다음 작위 미션 진행도 · 승급 버튼 · 20등급 목록
   let r=rankOf(),C=rankCfg(r),N=nextRank(),ok=canPromote();
@@ -2206,7 +2228,7 @@ function statBuild(){
   else body+='<div class="rknext"><div class="rkmax">최고 작위 달성!</div></div>';
   body+='<div class="rklist">'+RANK_CONFIG.map(R=>'<div class="rki'+(R.rank===r?' on':R.rank>r?' lock':'')+'">'+rankBadgeHTML(R.rank,24)+'<b>'+R.title+'</b><small>+'+R.bonusPct+'%</small></div>').join('')+'</div></div>'
  }
- eqUI.innerHTML='<i class="handle"></i><div class="etabs" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+tabs+'</div>'+(compact?'':'<div class="ebody'+(pimg?' img':'')+'"'+(pimg?' style="--bg:url('+UI_ASSETS.panelParchment+')"':'')+'><div class="jbody'+(statTab==='job'?' jfull':'')+'">'+body+'</div></div>')
+ eqUI.innerHTML='<i class="handle"></i><div class="etabs" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+tabs+'</div>'+(compact?'':'<div class="ebody'+(pimg?' img':'')+'"'+(pimg?' style="--bg:url('+UI_ASSETS.panelParchment+')"':'')+'><div class="jbody'+(statTab==='job'?' jfull':statTab==='stat'?' jlist':'')+'">'+body+'</div></div>')
  eqUI.querySelectorAll('canvas[data-job]').forEach(el=>{let [k,tt]=el.dataset.job.split(':');paintJob(el,k||null,+tt||0)})
 }
 const NAV_VIEWS=['stat','equip','skill','dungeon','shop'],NAV_NAMES=['스텟','장비','스킬','던전','상점'];
