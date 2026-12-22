@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V9.16</title>
+<title>새총 키우기 · V9.17</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -2212,57 +2212,55 @@ function statBuild(){
 const NAV_VIEWS=['stat','equip','skill','dungeon','shop'],NAV_NAMES=['스텟','장비','스킬','던전','상점'];
 function navTap(i){let v=NAV_VIEWS[i];if(charOpen){charOpen=false;view=v;opened=true;rise=1;return}if(opened&&view===v)opened=false;else{if(!opened||view!==v)rise=FD>1?0:1;view=v;opened=true}}
 // ───────── 하단 메뉴 HTML (nav_bar_bg / nav_active / nav_inactive, 글자 전용) ─────────
-// ───────── 하단 내비게이션 바 (V9.16) ─────────
+// ───────── 하단 내비게이션 바 (V9.17: 글자 전용 + 9-slice 탭 테두리) ─────────
 const NAV_UI_CONFIG = {
   barBgSrc:     './images/nav_bar_bg.png',
-  tabIdleSrc:   './images/nav_tab_idle.png',
+  tabIdleSrc:   './images/nav_tab_idle.png',     // 여백 없는 706×254, border-image 9-slice
   tabActiveSrc: './images/nav_tab_active.png',
   barHeightPx:  58,     // 하단 제스처 영역(safe-area) 제외한 순수 바 높이
-  showIcons:    true,   // false로 바꾸면 깔끔한 텍스트 전용 탭으로 전환
-  // ↓ 추가 항목
-  barHeightMinMax: [42, 72], // 논리 좌표 기준 바 높이 안전 범위 (아주 작거나 큰 화면 보호)
-  legacyTabIdleSrc:   './images/nav_inactive.png', // 새 파일이 없을 때 쓰는 이전 버전 파일 이름
-  legacyTabActiveSrc: './images/nav_active.png',
+  showIcons:    false,  // V9.17: 아이콘 제거 (글자 전용 탭)
+  tabSlice:     40,     // border-image-slice (원본 px)
+  tabBorderPx:  8,      // 화면에 그릴 테두리 두께(px) — 상하좌우 동일
 };
-// 탭 아이콘 (24×24 인라인 SVG, 글자색을 따라감)
-const NAV_ICONS=[
- '<path d="M4 20V13M10 20V8M16 20V11M22 20H2"/><path d="M14 5l3-2.5L20 5" />',                                           // 스텟: 막대 + 상승
- '<path d="M12 21v-7M12 14L6.5 4.5M12 14l5.5-9.5"/><path d="M6.5 4.5c2 3 9 3 11 0" stroke-dasharray="2 2.2"/>',              // 장비: 새총
- '<path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2z"/><path d="M19 17.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>', // 스킬: 반짝임
- '<path d="M3 21V10l4-3 5 -4 5 4 4 3v11"/><path d="M9 21v-6a3 3 0 0 1 6 0v6M3 21h18"/>',                                      // 던전: 성문
- '<path d="M5 8h14l-1.2 12.5H6.2z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/>',                                                // 상점: 가방
-];
 const NAVIMG={};
-for(const [k,src] of [['bar',NAV_UI_CONFIG.barBgSrc],['idle',NAV_UI_CONFIG.tabIdleSrc],['active',NAV_UI_CONFIG.tabActiveSrc],['idleOld',NAV_UI_CONFIG.legacyTabIdleSrc],['activeOld',NAV_UI_CONFIG.legacyTabActiveSrc]])NAVIMG[k]=loadUi(src);
-const navImg=k=>imgOk(NAVIMG[k])?NAVIMG[k].src:imgOk(NAVIMG[k+'Old'])?NAVIMG[k+'Old'].src:null;  // 새 이름 → 이전 이름 → 없음(CSS)
-let navUI=null,navSig='',navCh=0;
-// 화면에 실제로 보이는 캔버스 배율로 barHeightPx(CSS px)를 논리 좌표로 바꿔 NAVTOP 갱신
-function navFit(){let ch=canvas.getBoundingClientRect?.().height||0;if(!ch||ch===navCh)return;navCh=ch;let [lo,hi]=NAV_UI_CONFIG.barHeightMinMax,bar=clamp(Math.round(NAV_UI_CONFIG.barHeightPx*H/ch),lo,hi);NAVTOP=800-bar}
+for(const [k,src] of [['bar',NAV_UI_CONFIG.barBgSrc],['idle',NAV_UI_CONFIG.tabIdleSrc],['active',NAV_UI_CONFIG.tabActiveSrc]])NAVIMG[k]=loadUi(src);
+const navImg=k=>imgOk(NAVIMG[k])?NAVIMG[k].src:null;   // 로드 실패·없음 → null (CSS 폴백)
+let navUI=null,navSig='',navKey='';
+// 바의 실제 높이(58px + safe-area)를 캔버스 논리 좌표로 바꿔 NAVTOP 갱신 → 패널·전장이 바와 겹치지 않음
+function navFit(){if(!navUI)return;let ch=canvas.getBoundingClientRect?.().height||0,nh=navUI.getBoundingClientRect?.().height||0;if(!ch||!nh)return;let k=ch+':'+nh;if(k===navKey)return;navKey=k;NAVTOP=clamp(Math.round(800-nh*H/ch),690,772)}
 function navUpdate(){
  if(!DOMUI)return;
  if(!navUI){
+  const C=NAV_UI_CONFIG;
   document.head.insertAdjacentHTML('beforeend','<style>'
-   +'#navUI{position:absolute;left:0;bottom:0;width:100%;box-sizing:border-box;display:flex;align-items:stretch;padding:3px 1.4cqw 3px;z-index:3;background:linear-gradient(180deg,#4a3020 0%,#2e1c10 100%);border-top:2px solid #9e7a48;box-shadow:inset 0 1px 0 rgba(255,220,160,.2),0 0 0 1px #261409,0 -3px 8px rgba(0,0,0,.35)}'
-   +'#navUI.img{background:var(--bg) no-repeat center/100% 100%;border-top:none}'
-   +'#navUI .nav-item{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;font-family:inherit;line-height:1;font-size:clamp(11px,2.9cqw,13px);font-weight:700;letter-spacing:-.01em;color:#e6d4b0;text-shadow:0 1px 1.5px rgba(0,0,0,.75);border-radius:8px;transition:color .15s,transform .12s}'
-   +'#navUI .nav-item:active{transform:scale(.95)}'
-   +'#navUI .nav-item+.nav-item::before{content:"";position:absolute;left:0;top:24%;bottom:24%;width:1px;background:linear-gradient(transparent,rgba(158,122,72,.5),transparent)}'
-   +'#navUI .nav-item svg{width:clamp(18px,5cqw,22px);height:clamp(18px,5cqw,22px);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}'
-   +'#navUI.txt .nav-item{font-size:clamp(13px,3.7cqw,15px);font-weight:800}'
-   +'#navUI .nav-item.active{color:#ffe7a6;background:linear-gradient(180deg,#7a5232,#55361f);box-shadow:inset 0 0 0 1.5px #c9a062,inset 0 1px 0 rgba(255,230,180,.35),0 0 0 1px #261409,0 2px 4px rgba(0,0,0,.45)}'
-   +'#navUI .nav-item.active::before,#navUI .nav-item.active+.nav-item::before{display:none}'
-   +'#navUI .nav-item.active::after{content:"";position:absolute;top:3px;left:32%;right:32%;height:2px;border-radius:2px;background:#f0c45c;box-shadow:0 0 6px #f0c45c}'
-   +'#navUI .nav-item.img{background:var(--bg) no-repeat center/100% 100%;box-shadow:none}#navUI .nav-item.img::after{display:none}'
-   +'#navUI .bd{position:absolute;top:2px;right:14%;min-width:15px;height:15px;padding:0 3px;box-sizing:border-box;background:#c0392b;border-radius:8px;border:1.5px solid #ffe7c2;color:#fff;font-size:9px;font-weight:800;text-shadow:none;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.4);line-height:1}'
+   // 하단 바
+   +'#navUI.bottom-nav{position:absolute;left:0;bottom:0;width:100%;z-index:3;box-sizing:border-box;height:calc('+C.barHeightPx+'px + env(safe-area-inset-bottom, 0px));padding:6px 8px calc(6px + env(safe-area-inset-bottom, 0px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;align-items:stretch;background:linear-gradient(180deg,#4a3020 0%,#2e1c10 100%);border-top:2px solid #9e7a48;box-shadow:0 0 0 1px #261409}'
+   +'#navUI.bottom-nav.img{background:var(--bg) top center/cover no-repeat;border-top:none}'
+   // 개별 탭: 9-slice 테두리 (상하좌우 두께·모서리 곡률 일정)
+   +'#navUI .bottom-nav-btn{all:unset;position:relative;overflow:visible;box-sizing:border-box;width:100%;height:100%;min-height:44px;margin:0;padding:0 4px;display:flex;align-items:center;justify-content:center;background:transparent;border:'+C.tabBorderPx+'px solid transparent;border-image-source:var(--tab);border-image-slice:'+C.tabSlice+' fill;border-image-width:'+C.tabBorderPx+'px;border-image-repeat:stretch;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}'
+   +'#navUI .bottom-nav-btn.active{border-image-source:var(--tabOn)}'
+   +'#navUI .bottom-nav-btn:active{transform:translateY(1px);filter:brightness(.95)}'
+   // 이미지가 없을 때만: 다크 원목 / 앰버 CSS 폴백
+   +'#navUI .bottom-nav-btn.nofrm{border-image:none;border-radius:6px;border:1px solid #876a43;background:linear-gradient(180deg,#5a3c26,#3a2416);box-shadow:inset 0 1px 0 rgba(255,220,160,.15)}'
+   +'#navUI .bottom-nav-btn.nofrm.active{border-color:#e8c06e;background:linear-gradient(180deg,#8a5a2e,#5e3a1c);box-shadow:inset 0 1px 0 rgba(255,230,180,.3),0 0 6px rgba(232,192,110,.35)}'
+   // 글자
+   +'#navUI .bottom-nav-label{font-size:14px;font-weight:600;line-height:1;color:#e6d4b0;letter-spacing:-.02em;white-space:nowrap;text-shadow:0 1px 1px rgba(0,0,0,.5);-webkit-text-stroke:0;-webkit-font-smoothing:antialiased;font-family:inherit}'
+   +'#navUI .bottom-nav-btn.active .bottom-nav-label{font-weight:700;color:#fff8e8}'
+   // 알림 배지: 탭 프레임 우상단 모서리 (숫자 / 빨간 점)
+   +'#navUI .bd{position:absolute;top:-4px;right:-4px;z-index:2;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#c0392b;border:1.5px solid #ffe7c2;color:#fff;font-size:10px;font-weight:700;line-height:1;text-shadow:none;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.45)}'
+   +'#navUI .bd.dot{min-width:0;width:11px;height:11px;padding:0;top:-3px;right:-3px}'
+   // 9-slice 를 쓰는 동안 칸 테두리(8px) 바깥으로 배지를 내보내기 위해 버튼 테두리 기준 보정
+   +'#navUI .bottom-nav-btn:not(.nofrm) .bd{top:'+(-4-C.tabBorderPx)+'px;right:'+(-4-C.tabBorderPx)+'px}#navUI .bottom-nav-btn:not(.nofrm) .bd.dot{top:'+(-3-C.tabBorderPx)+'px;right:'+(-3-C.tabBorderPx)+'px}'
    +'</style>');
-  modal.insertAdjacentHTML('beforebegin','<nav id="navUI"></nav>');navUI=$('#navUI')
+  modal.insertAdjacentHTML('beforebegin','<nav id="navUI" class="bottom-nav"></nav>');navUI=$('#navUI')
  }
  navFit();
- let s2=navUI.style;s2.height=((800-NAVTOP)/H*100)+'%';
- let act=NAV_VIEWS.map(v=>!charOpen&&opened&&v===view),badge=[canPromote()?'!':'',0,0,0,tkSum()||''],
-  sig=JSON.stringify([act,badge,NAV_UI_CONFIG.showIcons,['bar','idle','active'].map(navImg)]);if(sig===navSig)return;navSig=sig
- let bg=navImg('bar');navUI.className=(bg?'img':'')+(NAV_UI_CONFIG.showIcons?'':' txt');navUI.style.setProperty('--bg',bg?'url('+bg+')':'none')
- navUI.innerHTML=NAV_NAMES.map((n,i)=>{let on=act[i],img=navImg(on?'active':'idle');return '<button class="nav-item'+(on?' active':'')+(img?' img':'')+'" data-action="nav:'+i+'" aria-label="'+n+'"'+(img?' style="--bg:url('+img+')"':'')+'>'+(NAV_UI_CONFIG.showIcons?'<svg viewBox="0 0 24 24" aria-hidden="true">'+NAV_ICONS[i]+'</svg>':'')+'<span>'+n+'</span>'+(badge[i]?'<span class="bd">'+badge[i]+'</span>':'')+'</button>'}).join('')
+ let act=NAV_VIEWS.map(v=>!charOpen&&opened&&v===view),badge=[canPromote()?'dot':'',0,0,0,tkSum()||''],
+  sig=JSON.stringify([act,badge,['bar','idle','active'].map(navImg)]);if(sig===navSig)return;navSig=sig
+ let bg=navImg('bar'),ti=navImg('idle'),ta=navImg('active');
+ navUI.className='bottom-nav'+(bg?' img':'');navUI.style.setProperty('--bg',bg?'url('+bg+')':'none');
+ navUI.style.setProperty('--tab',ti?'url('+ti+')':'none');navUI.style.setProperty('--tabOn',ta?'url('+ta+')':'none');
+ navUI.innerHTML=NAV_NAMES.map((n,i)=>{let on=act[i],frm=on?ta:ti;return '<button class="bottom-nav-btn'+(on?' active':'')+(frm?'':' nofrm')+'" data-action="nav:'+i+'" aria-label="'+n+'"><span class="bottom-nav-label">'+n+'</span>'+(badge[i]==='dot'?'<span class="bd dot" aria-label="알림"></span>':badge[i]?'<span class="bd">'+badge[i]+'</span>':'')+'</button>'}).join('')
 }
 function eqAction(a){
  if(a.startsWith('nav:')){navTap(+a.slice(4));return true}
