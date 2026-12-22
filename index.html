@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V9.10.2</title>
+<title>새총 키우기 · V9.12</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -169,6 +169,57 @@ const jobProbe={},jobSpriteCache={};let jobSpriteVer=0; // jobProbe: 파일별 �
 function probeJobImg(path,cb){let r=jobProbe[path];if(r){if(r.state==='wait')r.cbs.push(cb);else cb(r.img);return}
  r=jobProbe[path]={state:'wait',img:null,cbs:[cb]};if(typeof Image!=='function'){r.state='fail';return cb(null)}
  let im=new Image();im.decoding='async';im.onload=()=>{r.state='ok';r.img=im;r.cbs.forEach(f=>f(im));r.cbs=[]};im.onerror=()=>{r.state='fail';r.cbs.forEach(f=>f(null));r.cbs=[]};im.src=path}
+// ───────── 새총 본체/받침대 (V9.12) ─────────
+// [디버그] true로 바꾸면 고무줄 묶임점·손잡이 회전축·소켓 중심에 빨간 확인 점 표시
+const DEBUG_SLINGSHOT_ANCHORS = false;
+
+const SLINGSHOT_CONFIG = {
+  1: {
+    frameSrc: './images/slingshot_frame_1.png',
+    baseSrc:  './images/slingshot_base_1.png',
+    // 1024×1024 원본 실측 정규화 좌표 (0~1)
+    leftAnchor:  { x: 0.313, y: 0.115 }, // 좌측 황동 홈(고무줄 묶임 위치)
+    rightAnchor: { x: 0.686, y: 0.115 }, // 우측 황동 홈(고무줄 묶임 위치)
+    handlePivot: { x: 0.500, y: 0.910 }, // 손잡이 하단 황동 링 중심
+    baseSocket:  { x: 0.500, y: 0.430 }, // 받침대 중앙 황동 소켓 구멍 중심
+    // 3중 튜브 고무줄 스타일 (노란 단색 대체)
+    bandColor:     '#b58342', // 생고무 황토 본색
+    bandBackColor: '#8d6129', // 안쪽(뒤쪽) 고무줄 약간 어두운 톤
+    bandOutline:   '#3b2310', // 다크 브라운 잉크 외곽선
+    bandHighlight: '#ebd09a', // 둥근 고무 질감 상단 하이라이트
+    bandThicknessIdle: 7.5,   // 느슨할 때 굵기(px, 스케일 비례)
+    bandThicknessMax:  3.8,   // 최대 장력 시 얇아진 굵기(px)
+    // 가죽 주머니 스타일
+    pouchBase:   '#5c3620',
+    pouchDark:   '#381e10',
+    pouchStitch: '#d4ae73',
+    // 조준 기울기·반동 설정
+    maxTiltDeg: 18,           // 조준 방향 좌우 기울기 한도(±18°)
+    frameRecoilPx: 9,         // 발사 순간 본체가 앞으로 튕기는 반동 거리
+    // 화면 배치 (논리 px) — 이미지 크기 조절용
+    frameWidth: 84,           // 본체 그리는 너비 (고무줄 굵기도 이 값 / 84 비율로 스케일)
+    baseWidth: 104,           // 받침대 그리는 너비
+    restSag: 5,               // 쉬고 있을 때 주머니가 묶임점보다 처지는 거리
+  }
+};
+// 단계 설정: 해당 단계가 없으면 가장 가까운 하위 단계(없으면 가장 낮은 단계) — 빠진 항목은 1단계 값으로 채움
+function slingCfg(tier){let ks=Object.keys(SLINGSHOT_CONFIG).map(Number).sort((a,b)=>a-b),k=ks.filter(n=>n<=tier).pop()??ks[0];return {...SLINGSHOT_CONFIG[ks[0]],...SLINGSHOT_CONFIG[k]}}
+const getSlingshotFramePath=tier=>SLINGSHOT_CONFIG[tier]?.frameSrc||IMAGE_DIR+'slingshot_frame_'+tier+'.png';
+const getSlingshotBasePath=tier=>SLINGSHOT_CONFIG[tier]?.baseSrc||IMAGE_DIR+'slingshot_base_'+tier+'.png';
+// 본체·받침대 각각 독립 폴백: tier → tier-1 → … → 1 → (없으면 null = 기존 새총 그림). 파일마다 한 번만 요청(404 반복 방지)
+const slingshotSpriteCache={};
+function slingshotSprite(kind,tier){
+ if(typeof Image!=='function')return null;
+ for(let t=Math.max(1,tier|0);t>=1;t--){
+  let path=kind==='frame'?getSlingshotFramePath(t):getSlingshotBasePath(t),e=slingshotSpriteCache[path];
+  if(!e){let im=new Image();e=slingshotSpriteCache[path]={state:'wait',img:im,tier:t};im.decoding='async';im.onload=()=>{e.state='ok'};im.onerror=()=>{e.state='fail'};im.src=path}
+  if(e.state==='ok')return e;                 // 존재하는 가장 높은 단계
+  // 'wait'(아직 확인 중)이나 'fail'이면 아래 단계로 내려가 임시 표시
+ }
+ return null;
+}
+const slingTiers=()=>({frame:(gi(p.eq.s)?.r??0)+1,base:(gi(p.eq.w)?.r??0)+1}); // 장착 새총/성벽 등급 → 단계 (노말 = 1)
+let slingFx={te:9,rx:0,ry:0,ang:0},slingTilt=0;   // 발사 반동·진동 상태, 현재 본체 기울기(rad)
 function jobSprite(jobId,tier){
  if(!jobId)return null;let key=jobId+'_'+tier,c0=jobSpriteCache[key];if(c0!==undefined)return c0==='wait'?null:c0;
  jobSpriteCache[key]='wait';
@@ -608,21 +659,29 @@ const PX=225,PY=505,MAXPULL=101,MIN_PULL=13,wallY=443,WALL=440;
 let FD=0,rise=0;
 // FD는 화면(카메라) 이동만 담당: 배경·적·성벽·새총·탄환이 함께 움직이고, 물리 좌표는 그대로입니다
 const SX=()=>PX+OX,SY=()=>PY+EX,GY=()=>wallY+EX,fieldK=()=>(GY()-150)/293;
+// [전장 레이아웃] 하단 메뉴가 닫혀 있을 때, 캔버스(가시 영역) 높이 기준 성벽 상단 Y 비율
+// 값이 작을수록 위로 올라감 (권장 기본값: 0.68 ~ 0.70)
+const WALL_Y_RATIO_CLOSED = 0.68;
+// 하단 메뉴 위 최소 여유 드래그 높이 (px 또는 비율 하한 보장)
+const MIN_SLINGSHOT_DRAG_SPACE = 120; // 슬림 내비 바 위 최소 확보 공간
+// 메뉴를 닫았을 때 전장(배경·적·성벽·새총·거치대)이 내려가는 거리. 화면 크기(resize·전체화면·비율)가 바뀌면 매 프레임 다시 계산
+// 성벽 상단 = 화면 높이 × WALL_Y_RATIO_CLOSED, 단 새총 아래에 MIN_SLINGSHOT_DRAG_SPACE 만큼 당길 공간이 항상 남도록 제한 (0 ~ FDC)
+const fdMax=()=>clamp(Math.min(H*WALL_Y_RATIO_CLOSED-GY(),NAVTOP+EX-MIN_SLINGSHOT_DRAG_SPACE-SY()),0,FDC);
 // ───────── 패널 위쪽을 아래로 끌어 닫기 (스와이프-투-클로즈) ─────────
 // 감지: 패널 헤더(탭 바·제목 줄)에서 시작해 아래로 12px 이상, 세로 이동이 가로보다 클 때. 80px 또는 패널 높이 20% 이상이거나 빠르게 튕기면 닫힘, 아니면 제자리로.
 const SWIPE={start:12,close:80,closeK:.2,flick:30,flickV:.45};
 let swipe={y:0,mode:'idle'};
-const panelH=()=>NAVTOP+8-panelTopV(),panOff=()=>Math.max((NAVTOP+8-panelTopV())*Math.max(FD/FDC,rise*rise),swipe.y);
+const panelH=()=>NAVTOP+8-panelTopV(),panOff=()=>Math.max((NAVTOP+8-panelTopV())*Math.max(fdMax()>0?FD/fdMax():1,rise*rise),swipe.y);
 const swipeZone=y=>opened&&!charOpen&&!stageSel&&(tall()?y>=panelTopV()-12&&y<=panelTopV()+34:y>=panelTop()-2&&y<=panelTop()+12);
 function swipeMove(dx,dy){if(swipe.mode!=='drag'){if(dy>SWIPE.start&&dy>Math.abs(dx))swipe.mode='drag';else return false}swipe.y=Math.max(0,dy);return true}
 function swipeEnd(dy,ms){if(swipe.mode!=='drag')return false;let h=panelH();if(dy>=SWIPE.close||dy>=h*SWIPE.closeK||(dy>=SWIPE.flick&&dy/Math.max(1,ms)>SWIPE.flickV))swipe.mode='close';else swipe.mode='back';return true}
 function swipeTick(dt){
  if(swipe.mode==='close'){let h=panelH();swipe.y+=h/.22*dt;if(swipe.y>=h){swipe.y=h;opened=false;swipe.mode='hold';beep(420,300,.08)}}
  else if(swipe.mode==='back'){swipe.y*=Math.exp(-dt*16);if(swipe.y<.5){swipe.y=0;swipe.mode='idle'}}
- else if(swipe.mode==='hold'){if(opened||(NAVTOP+8-panelTopV())*Math.max(FD/FDC,rise*rise)>=swipe.y-1){swipe.y=0;swipe.mode='idle'}}
+ else if(swipe.mode==='hold'){if(opened||(NAVTOP+8-panelTopV())*Math.max(fdMax()>0?FD/fdMax():1,rise*rise)>=swipe.y-1){swipe.y=0;swipe.mode='idle'}}
 }
 let expShow=0,expDt=0;
-function easeField(dt){expDt=dt;globeEase(dt);swipeTick(dt);rise=Math.max(0,rise-dt*5);let t=opened?(view==='stat'&&!charOpen&&!tall()?-STATUP:0):FDC;FD+=(t-FD)*Math.min(1,dt*9);if(Math.abs(t-FD)<.3)FD=t}
+function easeField(dt){expDt=dt;slingFx.te+=dt;{let C=slingCfg(slingTiers().frame),d=drag?.mode==='pull'?drag:null,lim=C.maxTiltDeg*Math.PI/180,tg=d?clamp(Math.atan2(-d.dx,d.dy)*.5,-lim,lim)*Math.min(1,d.len/MAXPULL*1.6):0;slingTilt+=(tg-slingTilt)*Math.min(1,dt*14)}globeEase(dt);swipeTick(dt);rise=Math.max(0,rise-dt*5);let t=opened?(view==='stat'&&!charOpen&&!tall()?-STATUP:0):fdMax();FD+=(t-FD)*Math.min(1,dt*9);if(Math.abs(t-FD)<.3)FD=t}
 let mobs=[],shots=[],pshots=[],meteors=[],fx=[],cd=[0,0,0,0,0],armed=[false,false],drag=null,shake=0,snap=0,clock=0,started=false,notice;
 let wave=1,waveSize=1,queue=[],spawnT=0,waveT=0,freezeT=0,petT=[],fever=0,boost=0,nextShot=0,trainT=0;
 let bossWarn=0,mode='stage',dTime=0,dGain=0,dDamage=0,dMax=1,bannerFx=null;
@@ -671,7 +730,7 @@ function fire(d){
   let angle=clamp(a+(i-(n-1)/2)*pl.spread,-1.44,1.44);
   shots.push({spin:0,x:SX(),y:SY(),vx:Math.sin(angle)*speed,vy:-Math.cos(angle)*speed,r:armed[0]?17:9,hot:armed[0]||boost>0,ammo:p.eq.a,kind,damage:power*(armed[0]?2.5+.35*p.sk[0]:1)*(armed[1]?.76+.09*p.sk[1]:kind==='multi'?.7:1),pierce:(kind==='pierce'?1+gi(p.eq.a).r:0)+J.pierce,job:J,left,seen:new Set()})
  }
- armed.forEach((v,i)=>{if(v)cd[i]=SKILL[i].cd(p.sk[i])});armed=[false,false];snap=.23;beep(820,75,.23,'triangle',.15)
+ armed.forEach((v,i)=>{if(v)cd[i]=SKILL[i].cd(p.sk[i])});armed=[false,false];snap=.23;slingFx={te:0,rx:d.dx,ry:d.dy,ang:Math.atan2(-d.dx,d.dy)};beep(820,75,.23,'triangle',.15)
 }
 function hurt(e,d,o={}){
  if(e.hp<=0)return;if(isBoss(e))d*=1+sv('bossDmg')/100;d=Math.max(1,Math.round(d));
@@ -1098,10 +1157,44 @@ function rack(){
  for(let i=1;i<3;i++)line([x+i*29+.5,y+6,x+i*29+.5,y+29],OL,1.4)
  let a=.3+.18*Math.sin(clock*2.6);c.save();c.globalAlpha=a;c.lineCap='round';c.beginPath();c.moveTo(x+70,y-4);c.quadraticCurveTo(x+102,y-40,PX-18,PY-10);paint(null,'#fff6c8',4);poly([PX-14,PY-6,PX-26,PY-9,PX-18,PY-19],'#fff6c8');c.restore()
 }
+// 고무줄 한 가닥: 외곽선 → 본색 → 둥근 하이라이트 (3중 튜브)
+function slingBand(ax,ay,bx,by,th,C,back){
+ let dx=bx-ax,dy=by-ay,m=Math.hypot(dx,dy)||1,nx=-dy/m,ny=dx/m;if(ny>0){nx=-nx;ny=-ny} // 하이라이트는 위쪽 면
+ c.save();c.lineCap='round';
+ line([ax,ay,bx,by],C.bandOutline,th+2.4);line([ax,ay,bx,by],back?C.bandBackColor:C.bandColor,th);
+ if(!back){c.globalAlpha=.85;let o=th*.22;line([ax+nx*o,ay+ny*o,bx+nx*o,by+ny*o],C.bandHighlight,Math.max(1,th*.3))}
+ c.restore()
+}
+// 가죽 주머니: 뒤판 → 탄환 → 앞 입술 + 바느질
+function slingPouch(x,y,ang,q,C,drawAmmo){
+ c.save();c.translate(x,y);c.rotate(ang);
+ c.beginPath();c.ellipse(0,0,16.5,9.5,0,0,TAU);paint(C.pouchDark,C.bandOutline,1.8);
+ c.restore();
+ drawAmmo();
+ c.save();c.translate(x,y);c.rotate(ang);
+ c.beginPath();c.moveTo(-16,-1);c.quadraticCurveTo(0,13-q*3,16,-1);c.quadraticCurveTo(0,6-q*2,-16,-1);c.closePath();paint(C.pouchBase,C.bandOutline,1.6);
+ c.setLineDash([2.2,2.4]);c.beginPath();c.moveTo(-12,1.4);c.quadraticCurveTo(0,9.6-q*2.6,12,1.4);c.strokeStyle=C.pouchStitch;c.lineWidth=1;c.stroke();c.setLineDash([]);
+ c.restore()
+}
 function launcher(){
- let d=drag?.mode==='pull'?drag:null,q=d?d.len/MAXPULL:0,x=PX+(d?d.dx:0),y=PY+(d?d.dy:0)-snap*24*Math.sin(snap*32),color='hsl('+(51-49*q)+' 100% 54%)',S=40,fc=PY-13
- let tilt=q-snap*2,tips;
- if(ready('slingshot')){
+ let d=drag?.mode==='pull'?drag:null,q=d?d.len/MAXPULL:0,color='hsl('+(51-49*q)+' 100% 54%)',S=40,fc=PY-13;
+ // 발사 직후: 주머니가 앞으로 튕겨 나갔다가 감쇠 진동, 본체는 발사 방향으로 반동
+ let te=slingFx.te,osc=te<.6?Math.exp(-te*13)*Math.cos(te*40):0,vib=te<.5?Math.exp(-te*10)*Math.sin(te*58):0;
+ let x=PX+(d?d.dx:-slingFx.rx*osc*.55),y=PY+(d?d.dy:-slingFx.ry*osc*.55)-(d?0:snap*6*Math.sin(snap*32));
+ let tilt=q-snap*2,tips,FT=slingTiers(),fr=slingshotSprite('frame',FT.frame),bs=fr&&slingshotSprite('base',FT.base),C=slingCfg(fr?fr.tier:FT.frame),K=C.frameWidth/84;
+ if(fr){
+  let im=fr.img,FW=C.frameWidth,FH=FW*im.naturalHeight/im.naturalWidth,P=C.handlePivot,A=C.leftAnchor,B=C.rightAnchor;
+  let px0=PX-((A.x+B.x)/2-P.x)*FW,py0=PY-C.restSag+(P.y-(A.y+B.y)/2)*FH;     // 쉬는 상태에서 주머니가 (PX,PY)에 오도록 회전축 위치 결정
+  let rc=C.frameRecoilPx*(te<.45?Math.exp(-te*9)*Math.cos(te*34):0),ra=slingFx.ang;
+  let px=px0+Math.sin(ra)*rc,py=py0-Math.cos(ra)*rc,rot=slingTilt+vib*.035;
+  oval(PX,py0+3,(bs?C.baseWidth*.52:FW*.5),9,'#2b1e1645');
+  let BC=bs?slingCfg(bs.tier):C;
+  if(bs){let bi=bs.img,BW=BC.baseWidth,BH=BW*bi.naturalHeight/bi.naturalWidth;c.drawImage(bi,px0-BC.baseSocket.x*BW,py0-BC.baseSocket.y*BH,BW,BH)}
+  c.save();c.translate(px,py);c.rotate(rot);c.drawImage(im,-P.x*FW,-P.y*FH,FW,FH);c.restore();
+  const W2=(u)=>{let lx=(u.x-P.x)*FW,ly=(u.y-P.y)*FH,cs=Math.cos(rot),sn=Math.sin(rot);return [px+lx*cs-ly*sn,py+lx*sn+ly*cs]};
+  tips=[W2(A),W2(B)];
+  if(DEBUG_SLINGSHOT_ANCHORS){c.save();for(const [u,v] of [...tips,[px,py],[px0,py0]])oval(u,v,3,3,'#ff1a1a','#fff',1);c.restore()}
+ }else if(ready('slingshot')){
   let im=IMG.slingshot,L=ASSET_LAYOUT.slingshot,w=L.w,h=w*im.naturalHeight/im.naturalWidth,ix=PX-w/2,iy=PY+L.bottom-h,lean=tilt*.04;
   oval(PX,PY+L.bottom-2,w*.5,8,'#2b1e1645')
   c.save();c.translate(PX,PY+L.bottom);c.rotate(0);c.scale(1-lean*.3,1+lean*.6);c.drawImage(im,-w/2,-h,w,h);c.restore()
@@ -1126,8 +1219,14 @@ function launcher(){
   c.globalAlpha=.36;c.strokeStyle=col;c.lineWidth=r0*2;c.stroke()
   c.globalAlpha=.8;for(let e of new Set(hits))oval(e.x-OX,e.y-EX-FD,e.r+4,e.r+4,null,col,2.5);c.restore()
  }
- for(let [u,ay] of tips){line([u,ay,x,y],OL,6);line([u,ay,x,y],color,3.6);line([u,ay-.5,x,y-.5],'#fff7b488',1.2)}
- at(x,y,1+snap*.8,()=>{Mesh3D.pocket(0,0,17);bullet(0,-2,p.eq.a,11,armed[0]||boost>0,q*.7)})
+ {// 3중 탄성 고무줄 + 가죽 주머니: 장력(당김 비율)이 클수록 고무줄이 가늘어짐
+  let th=(C.bandThicknessIdle+(C.bandThicknessMax-C.bandThicknessIdle)*q)*K,mx=(tips[0][0]+tips[1][0])/2,my=(tips[0][1]+tips[1][1])/2;
+  let vx=mx-x,vy=my-y,vm=Math.hypot(vx,vy)||1,ang=Math.atan2(vy,vx)+Math.PI/2;if(vm<6)ang=0;
+  let ex=Math.cos(ang)*15,ey=Math.sin(ang)*15,ends=[[x-ex,y-ey],[x+ex,y+ey]];if(ends[0][0]>ends[1][0])ends.reverse();
+  for(let k=0;k<2;k++)slingBand(tips[k][0],tips[k][1]+1.5*K,ends[k][0]+(ends[k][0]<x?2:-2),ends[k][1]-2,th*.82,C,true);  // 뒤쪽 가닥
+  slingPouch(x,y,ang,q,C,()=>bullet(x,y-2,p.eq.a,11,armed[0]||boost>0,q*.7));
+  for(let k=0;k<2;k++)slingBand(tips[k][0],tips[k][1],ends[k][0],ends[k][1],th,C,false);                                   // 앞쪽 가닥
+ }
  if(d)txt(Math.round(q*100)+'%',x+32,y,12,color,'center',900,OL,3.5)
  if(drag?.mode==='load'){oval(PX,PY,24,24,'#fff38b36','#ffed72',2.5);bullet(drag.x,drag.y,drag.id,13)}
 }
@@ -1199,7 +1298,7 @@ function skillUp(i){
 }
 function skillSlot(i){if(SKILL[i].passive||!p.sk[i])return;let k=p.slots.indexOf(i);if(k>=0)p.slots.splice(k,1);else if(p.slots.length<3)p.slots.push(i);else return toast('슬롯이 가득 찼습니다 · 먼저 해제하세요');save()}
 function panel(){
- if(!opened&&FD>=FDC-.5)return;
+ if(!opened&&FD>=fdMax()-.5)return;
  let t=panelTopV(),L=PL(),Rr=PR(),y0=scrollTop(),bt=view==='equip'?t+28:t;
  box(-OX,bt,W,NAVTOP+2-bt,0,grad(bt,NAVTOP,'#4a2e1c','#3a2416','#2e1c10'));line([-OX,bt+1,W-OX,bt+1],OL,2.4);line([-OX,bt+3.2,W-OX,bt+3.2],'#a0744a',1.6)
  if(!((view==='equip'||view==='stat')&&DOMUI)){let hy=tall()?t-7:t+2;box(207,hy,36,4,2,'#f0dcb099')}
