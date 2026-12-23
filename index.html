@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V9.22</title>
+<title>새총 키우기 · V9.23</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -404,7 +404,7 @@ function bush(x,y,z){at(x,y,z,()=>{let P=[[-8,0,9],[6,-2,10],[0,-7,8]];for(let [
 let W=450,H=800,OX=0,EX=0;
 let NAVTOP=750;
 // 스텟 패널(직업·능력치·승급 공통)을 다른 메뉴보다 얼마나 더 올릴지(논리 좌표). 세 탭 공통이라 탭을 바꿔도 높이 동일
-// V9.19: 고정 +80 대신, 화면마다 '능력치 4줄'에 꼭 필요한 만큼만 자동으로 올림 (statPanelFit). 노드 테스트에서는 0.
+// 스텟 패널: V9.23 부터 다른 4개 메뉴와 같은 높은 공통 패널(tall). STATUP 은 이제 쓰지 않음(남겨 둔 값)
 let STAT_PANEL_RAISE=0;
 const FDC=199,STAT_BASE_UP=24;let STATUP=STAT_BASE_UP+STAT_PANEL_RAISE; // NAVTOP: 하단 바 윗선(논리 좌표). 브라우저에서는 NAV_UI_CONFIG.barHeightPx 에 맞춰 navUpdate()가 다시 계산
 // 배경 이미지가 없을 때 쓰는 챕터별 기본 배경 (테마마다 한 번만 그려 캐시)
@@ -1504,7 +1504,8 @@ function skillButtons(){
   if(s<2&&armed[s]){oval(x,y,20,20,null,'#fff797',2.5);txt('준비',x-28,y,9.5,'#fff797','center',900,OL,3)}
  })
 }
-const TT=108,tall=()=>view==='equip'||view==='skill'||view==='shop'||view==='dungeon',tallOpen=()=>opened&&!charOpen&&tall();
+const TT=108,tall=()=>view==='stat'||view==='equip'||view==='skill'||view==='shop'||view==='dungeon', // V9.23: 스텟도 다른 4개 메뉴와 같은 높은 공통 패널
+ tallOpen=()=>opened&&!charOpen&&tall();
 const panelTopV=()=>tall()?TT-EX:view==='stat'?548-STATUP:548,panelTop=()=>!opened?800:panelTopV();
 // 하단 목록: 화면 전체 너비, 큰 글씨, 드래그·휠로 스크롤
 const pScroll={stat:0,skill:0,dungeon:0,equip:0},ROW={stat:36,skill:33,equip:38};
@@ -2149,7 +2150,7 @@ function eqInit(){
 #equipUI .free{display:flex;flex-direction:column;align-items:center;gap:2cqw;padding-top:1cqw}#equipUI .fslots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2cqw;width:100%}
 #equipUI .fs{position:relative;aspect-ratio:1/1;max-height:15cqw;background:#2e1c10d8;border:.45cqw solid #7a5232;border-radius:2cqw;display:flex;align-items:flex-end;justify-content:center;padding-bottom:1.2cqw;color:#e8d4b0;font-weight:900;font-size:2.8cqw}#equipUI .fs .lk{position:absolute;left:50%;top:42%;width:34%;transform:translate(-50%,-50%)}
 #equipUI .fmsg{text-align:center;font-weight:900;font-size:3.8cqw;color:#4a2a10;background:#fff3dccc;border:.4cqw solid #a8743c;border-radius:2cqw;padding:1.6cqw 4cqw}#equipUI .fmsg small{font-size:3cqw;color:#7a5a3a}
-#equipUI .jbody.jfull{padding:0;overflow:hidden}
+#equipUI .jbody.jfull{padding:0;overflow:hidden;display:flex;flex-direction:column}#equipUI .jbody.jfull>.jwrap{flex:1;min-height:0}
 .rkbadge{display:inline-block;vertical-align:middle;flex:none;object-fit:contain}
 .jmn{display:inline-flex;align-items:center;gap:.3em;justify-content:center;white-space:nowrap}
 .jgrid .jm img.rkbadge,.jgrid .jm svg.rkbadge,#equipUI .jcard .txt .rkbadge{width:1.15em!important;height:1.15em!important;flex:none;object-fit:contain}
@@ -2203,32 +2204,33 @@ function eqInit(){
 #actWheel .ws.hot{transform:scale(1.12);border-color:#f3c969;box-shadow:0 0 0 1px #261409,0 0 10px rgba(243,201,105,.7)}
 #actWheel .ws .lk{position:absolute;right:3px;top:3px;width:12px;height:12px}
 #equipUI .jbody.jlist{padding:0;overflow:hidden;display:flex;flex-direction:column}
-#equipUI .stat-list{flex:1;min-height:0;height:100%;display:flex;flex-direction:column;gap:6px;padding:6px 10px;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;scroll-behavior:smooth;scroll-snap-type:y proximity;scroll-padding:6px;scrollbar-width:none;-ms-overflow-style:none}
+#equipUI .stat-list{flex:1;min-height:0;height:100%;display:flex;flex-direction:column;gap:6px;padding:10px 12px;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;scroll-behavior:smooth;scroll-snap-type:y proximity;scroll-padding:6px;scrollbar-width:none;-ms-overflow-style:none}
 #equipUI .stat-list::-webkit-scrollbar,#equipUI .jbody::-webkit-scrollbar,#equipUI .egrid::-webkit-scrollbar{display:none;width:0;height:0}#equipUI .jbody,#equipUI .egrid{scrollbar-width:none;-ms-overflow-style:none}#equipUI .stat-list *{touch-action:pan-y}
-#equipUI .stat-row{display:flex;align-items:center;gap:8px;flex-shrink:0;height:var(--stat-row-h,42px);min-height:40px;padding:0 10px;margin:0;scroll-snap-align:start;background:rgba(45,30,18,.85);border:1px solid #5a402a;border-radius:6px;box-sizing:border-box}
-#equipUI .stat-ic{width:30px;height:30px;flex-shrink:0;object-fit:contain}#equipUI .stat-val span{white-space:nowrap}
+#equipUI .stat-row{display:flex;align-items:center;gap:10px;flex-shrink:0;min-height:50px;padding:7px 10px;margin:0;scroll-snap-align:start;background:rgba(45,30,18,.85);border:1px solid #5a402a;border-radius:6px;box-sizing:border-box}
+#equipUI .stat-ic{width:34px;height:34px;flex-shrink:0;object-fit:contain}#equipUI .stat-val span{white-space:nowrap}
 #equipUI .stat-ic.ph{display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 60%,#000));box-shadow:inset 0 0 0 2px #2a1a10,0 0 0 1px #d4ae73;color:#fff8e6;font-size:13px;font-weight:800;text-shadow:0 1px 1px #0009;box-sizing:border-box}
-#equipUI .stat-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.15}#equipUI .stat-nm b{font-size:13px;font-weight:700;color:#fff1d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#equipUI .stat-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;line-height:1.15}#equipUI .stat-nm b{font-size:13px;font-weight:700;color:#fff1d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #equipUI .stat-lv{font-size:10px;font-weight:600;color:#dcb378;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:3px;border:1px solid #6b4d2d;display:inline-block;width:fit-content;line-height:1.3}
 #equipUI .stat-val{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px;font-size:12px;color:#fff;line-height:1.2;text-align:right;white-space:nowrap}#equipUI .stat-val small{font-size:11px;font-weight:700;color:#4ade80}
 #equipUI .stat-btns{flex:none;display:flex;gap:5px}#equipUI .stat-val em{font-style:normal}
 /* 좁은 화면(420px 이하): '현재 → 다음' 대신 '현재' + 초록 '+상승량' 만 (능력치 이름이 잘리지 않게) */
-@media (max-width:420px){#equipUI .stat-val .nx{display:none}#equipUI .stat-row{gap:6px;padding:0 8px}}
-#equipUI .stat-btn{all:unset;box-sizing:border-box;cursor:pointer;width:50px;height:32px;flex:none;padding:2px;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1;background:linear-gradient(to bottom,#d9a044,#9a6320);border:1px solid #f6cf7e;box-shadow:inset 0 1px 0 rgba(255,240,200,.45),0 1px 2px rgba(0,0,0,.5)}
+@media (max-width:420px){#equipUI .stat-val .nx{display:none}#equipUI .stat-row{gap:7px;padding:7px 8px}}
+#equipUI .stat-btn{all:unset;box-sizing:border-box;cursor:pointer;width:54px;height:34px;flex:none;padding:2px;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1;background:linear-gradient(to bottom,#d9a044,#9a6320);border:1px solid #f6cf7e;box-shadow:inset 0 1px 0 rgba(255,240,200,.45),0 1px 2px rgba(0,0,0,.5)}
 #equipUI .stat-btn:active{transform:translateY(1px)}
 #equipUI .stat-btn b{font-size:12px;font-weight:900;color:#fff;text-shadow:0 1px 1px rgba(60,30,0,.8)}
 #equipUI .stat-btn i{font-style:normal;font-size:9.5px;font-weight:800;color:#fff3d0;text-shadow:0 1px 1px rgba(60,30,0,.7);display:flex;align-items:center;gap:2px}#equipUI .stat-btn i::before{content:'';width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3a0,#e0a020 60%,#9a6010);box-shadow:0 0 0 .5px #5a3410}
 #equipUI .stat-btn.no{opacity:.6;filter:grayscale(.5)}
-#equipUI .stat-btn.max{width:104px;height:32px;cursor:default;font-size:12px;font-weight:900;color:#3a2416;background:linear-gradient(#e8d8b8,#c8b090);border-color:#8a6a44}
-#equipUI .jwrap{display:flex;gap:2.4cqw;height:100%;align-items:stretch;padding:2.2cqw 2.6cqw;box-sizing:border-box}
-#equipUI .jl{width:44%;display:flex;flex-direction:column;gap:1.8cqw;min-width:0}
-#equipUI .jcard{flex:1;min-height:0;display:flex;align-items:center;background:linear-gradient(180deg,#4b3322 0%,#362316 100%);border:1.5px solid #a8834d;box-shadow:inset 0 0 0 2px #2a1a10,inset 0 0 0 3px rgba(210,170,100,.45);border-radius:8px;overflow:hidden}
+#equipUI .stat-btn.max{width:113px;height:34px;cursor:default;font-size:12px;font-weight:900;color:#3a2416;background:linear-gradient(#e8d8b8,#c8b090);border-color:#8a6a44}
+#equipUI .jwrap{display:flex;flex-direction:column;gap:10px;height:100%;align-items:stretch;padding:10px 12px;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none}#equipUI .jwrap::-webkit-scrollbar{display:none}
+/* V9.23: 높은 공통 패널 → 위아래로 쌓기 (캐릭터 카드 · 직업변경 · 직업 설명) */
+#equipUI .jl{width:100%;flex:0 0 auto;display:flex;flex-direction:column;gap:8px;min-width:0}
+#equipUI .jcard{flex:none;height:clamp(170px,38vh,300px);display:flex;align-items:center;background:linear-gradient(180deg,#4b3322 0%,#362316 100%);border:1.5px solid #a8834d;box-shadow:inset 0 0 0 2px #2a1a10,inset 0 0 0 3px rgba(210,170,100,.45);border-radius:8px;overflow:hidden}
 #equipUI .jcard .pic{width:48%;height:100%;display:flex;align-items:center;justify-content:center}#equipUI .jcard .pic img,#equipUI .jcard .pic canvas{object-fit:contain;object-position:bottom center;height:90%;width:100%}
 #equipUI .jcard .txt{width:52%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqw;text-align:center;min-width:0}
 #equipUI .jcard .txt b{color:#fff7e6;font-size:clamp(16px,4.4cqw,20px);font-weight:800;text-shadow:0 1.5px 2px #0009;white-space:nowrap}#equipUI .jcard .txt i{font-style:normal;color:#e6c373;font-size:clamp(11px,3cqw,13px);font-weight:700}
 #equipUI .jbtn{all:unset;box-sizing:border-box;cursor:pointer;height:clamp(34px,4.6dvh,42px);flex:none;display:flex;align-items:center;justify-content:center;color:#fff7e6;font-weight:900;font-size:clamp(14px,4cqw,17px);text-shadow:0 1.5px 2px rgba(0,0,0,.85);background:linear-gradient(180deg,#b87a3d 0%,#875222 100%);border:1.5px solid #3c2210;border-radius:7px;box-shadow:inset 0 1.5px 0 #ffd7a066,0 1.5px 0 #0006}
 #equipUI .jbtn:disabled{filter:grayscale(.7) brightness(.7);cursor:default}
-#equipUI .jr{flex:1;min-width:0;background:#3d281a;border:1.5px solid #8c6943;box-shadow:inset 0 2px 6px rgba(0,0,0,.45);border-radius:8px;padding:2.2cqw 2.6cqw;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+#equipUI .jr{flex:1 0 auto;min-height:140px;min-width:0;background:#3d281a;border:1.5px solid #8c6943;box-shadow:inset 0 2px 6px rgba(0,0,0,.45);border-radius:8px;padding:2.2cqw 2.6cqw;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
 #equipUI .jtop2{flex:1;min-height:0;overflow:hidden}#equipUI .jh2{color:#f0c45c;font-weight:800;font-size:clamp(11.5px,3.1cqw,13px);margin-bottom:3px}#equipUI .js{color:#9be564;font-weight:800;font-size:clamp(11px,2.95cqw,12.5px);margin-bottom:3px}#equipUI .jdsc{word-break:keep-all;color:#f3e8d5;font-size:clamp(10px,2.7cqw,11.5px);line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
 #equipUI .jnext{display:flex;align-items:center;justify-content:space-between;gap:2cqw;border-top:1px solid rgba(212,175,112,.22);padding-top:6px}#equipUI .jnext{flex:none}#equipUI .jnext span{word-break:keep-all;color:#e0c285;font-size:clamp(10px,2.7cqw,11.5px);min-width:0;line-height:1.3}
 #equipUI .jnext button{all:unset;cursor:pointer;flex:none;padding:.8cqw 2.6cqw;border-radius:1.6cqw;font-size:11.5px;font-weight:900;color:#f3e8d5;background:#5a3c26;border:1px solid #a8834d}#equipUI .jnext button.go{color:#3a2010;background:linear-gradient(#ffe07a,#f0a020);border-color:#5a3410;animation:pulse 1s infinite}
@@ -2426,17 +2428,6 @@ const navImg=k=>imgOk(NAVIMG[k])?NAVIMG[k].src:null;   // 로드 실패·없음 
 let navUI=null,navSig='',navKey='';
 // 바의 실제 높이(58px + safe-area)를 캔버스 논리 좌표로 바꿔 NAVTOP 갱신 → 패널·전장이 바와 겹치지 않음
 function navFit(){if(!navUI)return;let ch=canvas.getBoundingClientRect?.().height||0,nh=navUI.getBoundingClientRect?.().height||0;if(!ch||!nh)return;let k=ch+':'+nh;if(k===navKey)return;navKey=k;NAVTOP=clamp(Math.round(800-nh*H/ch),690,772)}
-// 능력치 목록: 실제 높이(clientHeight)에서 4개 행이 균등하게 꽉 차도록 --stat-row-h 계산 (최소 40px)
-const STAT_ROWS_VISIBLE=4,STAT_ROW_TARGET=42,STAT_LIST_GAP=6,STAT_LIST_PAD=12; // 4줄 × 42px + 간격 6px×3 + 위아래 여백 12px
-// 스텟 패널 높이: 목록 영역이 4줄에 필요한 높이(198px)가 되도록 필요한 만큼만 올림. 직업·능력치·승급 공통(.jbody 높이로 계산)이라 탭 전환 시 높이 동일
-function statPanelFit(){
- if(view!=='stat'||!opened||tall())return;let jb=eqUI?.querySelector?.('.jbody'),ch=canvas.getBoundingClientRect?.().height||0;if(!jb||!ch)return;
- let L=jb.clientHeight;if(!L)return;let k=ch/H,need=STAT_ROWS_VISIBLE*STAT_ROW_TARGET+(STAT_ROWS_VISIBLE-1)*STAT_LIST_GAP+STAT_LIST_PAD,L0=L-STAT_PANEL_RAISE*k,r=Math.max(0,Math.ceil((need-L0)/k));
- if(Math.abs(r-STAT_PANEL_RAISE)>1){STAT_PANEL_RAISE=r;STATUP=STAT_BASE_UP+r}
-}
-let statFitKey='';
-function statFit(){let L=eqUI?.querySelector?.('.stat-list');if(!L)return;let h=L.clientHeight;if(!h)return;let k=h+'';if(k===statFitKey&&L.style.getPropertyValue('--stat-row-h'))return;statFitKey=k;
- let cs=getComputedStyle(L),pad=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom),gap=parseFloat(cs.rowGap)||6;L.style.setProperty('--stat-row-h',Math.max(40,Math.floor((h-pad-gap*(STAT_ROWS_VISIBLE-1))/STAT_ROWS_VISIBLE))+'px')}
 // ───────── 4방향 원형 조작키 (V9.20) ─────────
 // 위치: 새총 기준 왼쪽 탄환 거치대(중심 x=112, y=517)와 좌우 대칭 → 오른쪽 성벽 아래. 메뉴 열림/닫힘·resize·전체화면 때마다 따라감
 let dialEl=null,wheelEl=null,dialSt=null,dialSig='';
@@ -2502,7 +2493,7 @@ function navUpdate(){
    +'</style>');
   modal.insertAdjacentHTML('beforebegin','<nav id="navUI" class="bottom-nav"></nav>');navUI=$('#navUI')
  }
- navFit();statPanelFit();statFit();dialUpdate();
+ navFit();dialUpdate();
  let act=NAV_VIEWS.map(v=>!charOpen&&opened&&v===view),badge=[canPromote()?'dot':'',0,0,0,tkSum()>99?'99+':tkSum()||''],
   sig=JSON.stringify([act,badge,['bar','idle','active'].map(navImg)]);if(sig===navSig)return;navSig=sig
  let bg=navImg('bar'),ti=navImg('idle'),ta=navImg('active');
