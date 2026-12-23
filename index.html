@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V9.23</title>
+<title>새총 키우기 · V9.24</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -82,6 +82,21 @@ section .menu button{display:flex;justify-content:space-between;align-items:cent
 .game-modal .card,.game-modal .card *{text-shadow:0 1px 1.5px rgba(0,0,0,.6)}.game-modal .adv button{text-shadow:0 1.5px 2px rgba(0,0,0,.85)!important}
 .game-modal .adv button.gold{padding:5px 12px;min-width:0;font-size:3cqw}
 /* 캐릭터 정보: 공통 프레임 안 본문 */
+.gres{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 7px;margin:2px 0 8px}
+@media (max-width:380px){.gres{gap:7px 6px}.game-modal-body:has(.gres){padding-left:10px;padding-right:10px}}
+.gcell{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;animation:up .3s both}
+.gslot{position:relative;width:100%;aspect-ratio:1/1;border-radius:6px;overflow:hidden;box-sizing:border-box;background:linear-gradient(var(--f0),var(--f1));border:2px solid var(--rc)}
+.gslot.img{background:none;border:none;border-radius:0;overflow:visible}.gslot>.fr{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:0}
+.gslot.glow{box-shadow:0 0 8px var(--rc),0 0 2px var(--rc)}.gslot.glow.img{box-shadow:none;filter:drop-shadow(0 0 4px var(--rc))}
+.gslot .icw{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1;pointer-events:none}.gslot .icw>*{width:74%;height:74%;object-fit:contain}
+.gslot .gst{position:absolute;top:7%;left:0;right:0;z-index:2;text-align:center;color:#ffd84d;font-size:7.5px;letter-spacing:-1px;line-height:1}
+.gslot .gnew{position:absolute;top:4%;left:4%;z-index:3;font-size:8px;font-weight:900;color:#fff;background:#e8402a;border:1px solid #ffe7c2;border-radius:3px;padding:0 2px;line-height:1.25}
+.gslot .gct{position:absolute;bottom:6%;left:6%;z-index:3;font-size:8.5px;font-weight:800;color:#fff;background:rgba(20,10,4,.72);border-radius:3px;padding:0 2px;line-height:1.3}
+.gslot .gup{position:absolute;bottom:6%;right:7%;z-index:3;font-size:10px;font-weight:900;color:#9cff3a;animation:bob 1s ease-in-out infinite}
+.gname{width:100%;font-size:10.5px;line-height:1.2;text-align:center;word-break:keep-all;overflow-wrap:break-word;color:#3b2412;font-weight:700;min-height:2.4em}
+.gone{display:flex;justify-content:center;margin:2px 0 8px}.gcell.big{width:118px}.gcell.big .gname{font-size:13px;min-height:0;margin-top:2px}.gcell.big .gslot .gst{font-size:10px}.gcell.big .gslot .gnew{font-size:10px}.gcell.big .gslot .gct{font-size:10.5px}.gcell.big .gslot .gup{font-size:13px}
+.gsub{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:#6e4e34;font-weight:700;width:200px}.gsub .gnw{color:#4a7a1a}
+.gfoot{font-size:12px;color:#6e4e34;font-weight:700;margin-top:2px}.gtip{font-size:11.5px;color:#6e4e34;margin-bottom:4px}
 .game-modal.cinfo{container-type:inline-size;line-height:1.3}.game-modal.cinfo .game-modal-body{padding:22px 0 14px}.cinfo .cbadge{margin-top:0}
 .ratio button{padding:1.6cqw 2.4cqw;margin:1.2cqw .5cqw 0;font-size:3.1cqw}
 h2{margin:0 0 2.5cqw;color:#3a2010;font-size:5cqw}section button{margin:3.5cqw .8cqw 0}
@@ -1982,10 +1997,40 @@ const petCH=()=>Math.min((PR()-PL()-18)/4*.9,(NAVTOP-10-scrollTop())/5-6);
 const RRATE=[66,24,7,2.4,.5,.1],GW=[35,27,20,12,6];
 const GCATS=['s','a','w'],GCOL={s:'#f0a040',a:'#7ab8ff',w:'#c8b090'},TKC={s:'#ffc88a',a:'#a8d4ff',w:'#e0d0b0'},ADMAX=3,PACKS=[[100,'₩1,200'],[550,'₩5,900'],[1200,'₩12,000'],[3000,'₩29,000']];
 let shopTab='g',adCat=null,adLeft=0,adTimer=null;
+// ───────── 뽑기 UI (V9.24) ─────────
+const GACHA_UI_CONFIG = {
+  banners: {
+    slingshot: './images/gacha_slingshot_banner.png',
+    ammo:      './images/gacha_ammo_banner.png',
+    wall:      './images/gacha_wall_banner.png',
+  },
+  tickets: {
+    slingshot: './images/ticket_slingshot.png',
+    ammo:      './images/ticket_ammo.png',
+    wall:      './images/ticket_wall.png',
+  },
+  rarityOrder: ['normal', 'rare', 'epic', 'unique', 'legend', 'legendary'],
+  bannerZoom: 1.06,   // 배너 가장자리 잡티 가리기용 살짝 확대
+};
+const GKEY={s:'slingshot',a:'ammo',w:'wall'};
+// 카드별 테마: 새총 = 에스프레소·브론즈, 탄환 = 트와일라잇 네이비·은청, 벽 = 다크 스톤·호박 골드
+const GTHEME={s:{bg:['#3d2817','#1f130a'],bd:'#b88f50',hi:'#e6c48a'},a:{bg:['#262d52','#12162c'],bd:'#7a8ec2',hi:'#c0ccf0'},w:{bg:['#3a3329','#1d1913'],bd:'#c2a062',hi:'#efd49c'}};
+const gachaImgCache=new Map();
+function gachaImg(group,k){if(typeof Image!=='function')return null;let src=GACHA_UI_CONFIG[group][GKEY[k]||k],e=gachaImgCache.get(src);
+ if(!e){let im=new Image();e={state:'wait',img:im};gachaImgCache.set(src,e);im.decoding='async';im.onload=()=>{e.state='ok'};im.onerror=()=>{e.state='fail'};im.src=src}
+ return e.state==='ok'?e.img:null}
+// 뽑기권 아이콘: PNG 가 있으면 그것, 없으면 기존 티켓 그림
+function tkIcon(k,x,y,sz=20){let im=gachaImg('tickets',k);if(im){c.save();c.shadowColor='#0008';c.shadowBlur=2;c.shadowOffsetY=1;containImg(im,x-sz/2,y-sz/2,sz,sz);c.restore()}else ticket(x,y,TKC[k])}
+// 메탈릭 골드 버튼 (1회 = 앤틱 골드, 10회 = 밝은 하이라이트 골드 + 황금 글로우)
+function gachaBtn(r,t,sub,ok,main){let [x,y,w,h]=r;
+ c.save();if(ok&&main){c.shadowColor='rgba(245,198,92,.45)';c.shadowBlur=12}
+ box(x,y,w,h,9,ok?(main?grad(y,y+h,'#fff3c2','#f5c65c','#c58a2a'):grad(y,y+h,'#f0d696','#caa055','#966c2c')):grad(y,y+h,'#6a5e52','#4a4038'),'#2a1808',2.2);c.restore();
+ box(x+2.2,y+2.2,w-4.4,h-4.4,7,null,ok?'#fff4cc99':'#ffffff22',1);if(ok)box(x+4,y+3,w-8,h*.28,5,'#ffffff38');
+ txt(t,x+w/2,y+(sub?h*.38:h/2)+1,Math.min(15.5,h*.4),ok?'#2a1808':'#b0a292','center',900);if(sub)fit(sub,x+w/2,y+h*.75,w-12,Math.min(10.5,h*.25),ok?'#4a2c10':'#8a7c6e','center',800)}
 const rateText=cat=>{let n=TIERS[cat],r=RRATE.slice(0,n);r[n-1]=Math.round((100-r.slice(0,n-1).reduce((a,b)=>a+b,0))*10)/10;return r.map((v,i)=>RAR[i]+' '+v+'%').join(' · ')};
 function shopRects(){
  let L=PL(),Rr=PR(),T=panelTopV(),w=Rr-L,y0=T+64,R={tabs:[0,1,2].map(i=>[L+i*w/3,T-4,w/3,38])};
- if(shopTab==='g'){let ch=Math.min(168,(NAVTOP-y0-30)/3-8);R.cards=GCATS.map((k,i)=>{let y=y0+i*(ch+8),bw=Math.min(118,w*.3);return {k,r:[L,y,w,ch],p1:[Rr-bw-10,y+12,bw,(ch-34)/2],p10:[Rr-bw-10,y+22+(ch-34)/2,bw,(ch-34)/2]}})}
+ if(shopTab==='g'){let ch=Math.max(96,Math.min(220,(NAVTOP-y0-36-20)/3)),bw=Math.min(112,w*.28),bh=(ch-30)/2;R.cards=GCATS.map((k,i)=>{let y=y0+i*(ch+10);return {k,r:[L,y,w,ch],p1:[Rr-bw-11,y+11,bw,bh],p10:[Rr-bw-11,y+19+bh,bw,bh]}})}
  if(shopTab==='d'){let ch=Math.min(130,(NAVTOP-y0-40)/3-8);R.cards=GCATS.map((k,i)=>{let y=y0+i*(ch+8);return {k,r:[L,y,w,ch],ad:[Rr-136,y+ch/2-22,126,44]}})}
  if(shopTab==='c'){let cw=(w-16)/3;R.buy=GCATS.map((k,i)=>{let x=L+i*(cw+8),y=y0+26;return {k,r:[x,y,cw,150],b1:[x+8,y+76,cw-16,30],b10:[x+8,y+112,cw-16,30]}});let pw=(w-24)/4;R.packs=PACKS.map((_,i)=>{let x=L+i*(pw+8),y=y0+222;return {r:[x,y,pw,150],b:[x+6,y+110,pw-12,32]}})}
  return R
@@ -1996,19 +2041,28 @@ function shopPanel(L,Rr,T){
  const tab=(x,y,w2,h,f,st,sw)=>{c.beginPath();c.moveTo(x,y+h);c.lineTo(x,y+9);c.quadraticCurveTo(x,y,x+9,y);c.lineTo(x+w2-9,y);c.quadraticCurveTo(x+w2,y,x+w2,y+9);c.lineTo(x+w2,y+h);paint(f,st,sw)};
  keys.forEach((k,i)=>{if(shopTab===k)return;let x=L+i*tw;tab(x+3,T+6,tw-6,23,grad(T+6,T+29,'#5a3c26','#3a2416'),OL,1.6);txt(names[i],x+tw/2,T+18.5,14.5,'#c8ac88','center',900,OL,2.5);if(k==='d'&&GCATS.some(c2=>p.ads[c2]>0)){oval(x+tw-14,T+10,5,5,'#e8402a','#fff',1)}})
  {let i=keys.indexOf(shopTab),x=L+i*tw;tab(x+1,T,tw-2,32,grad(T,T+32,'#e6b468','#a8743c','#4a2e1c'),OL,2);c.save();c.beginPath();c.rect(x+1,T+29,tw-2,6);c.fillStyle='#4a2e1c';c.fill();c.restore();line([x+10,T+2.5,x+tw-10,T+2.5],'#fff0b8',2.2);txt(names[i],x+tw/2,T+15,16,'#fff8e0','center',900,OL,3)}
- let y=T+48,x=L+4;for(let k of GCATS){ticket(x+12,y,TKC[k]);txt(CATN[k]+' '+(p.admin?'∞':p.tk[k]),x+28,y+.5,12,'#fff3dc','left',900,OL,2.4);x+=w*.22}gem(x+8,y,8);txt(fmtR(p.gems),x+20,y+.5,12,'#fff3dc','left',900,OL,2.4)
+ let y=T+48,x=L+4;for(let k of GCATS){tkIcon(k,x+12,y,20);txt(CATN[k]+' '+(p.admin?'∞':p.tk[k]),x+26,y+.5,12,'#fff3dc','left',900,OL,2.4);x+=w*.22}gem(x+8,y,8);txt(fmtR(p.gems),x+20,y+.5,12,'#fff3dc','left',900,OL,2.4)
  if(shopTab==='g'){
   for(let {k,r:[cx,cy,cw,ch],p1,p10} of R0.cards){
-   box(cx,cy,cw,ch,12,grad(cy,cy+ch,mixHex('#3e2818',GCOL[k],.28),'#2e1c10'),GCOL[k],1.8);box(cx+3,cy+3,cw-6,ch*.3,9,'#ffffff10')
-   let s=ch-24,ix=cx+12,iy=cy+12;box(ix,iy,s,s,10,'#00000030');let gl=c.createRadialGradient(ix+s/2,iy+s/2,2,ix+s/2,iy+s/2,s*.6);gl.addColorStop(0,GCOL[k]+'aa');gl.addColorStop(1,GCOL[k]+'00');box(ix,iy,s,s,10,gl)
-   for(let j=0;j<6;j++)star(ix+s*(.15+.7*((j*37)%10)/10),iy+s*(.15+.7*((j*53)%10)/10),2+1.5*Math.sin(clock*3+j),'#fff6c8')
-   itemIcon(k,p.eq[k],ix+s/2,iy+s/2+2,s*.32)
-   let tx=ix+s+12,mw=p1[0]-tx-8;txt(CATN[k]+' 뽑기',tx,cy+24,17,'#fff','left',900,OL,3);ticket(tx+12,cy+50,TKC[k]);txt('뽑기권 '+p.tk[k]+'장',tx+28,cy+50.5,13,'#fff3dc','left',900,OL,2.4)
-   let rt=rateText(k).split(' · '),half=Math.ceil(rt.length/2);fit(rt.slice(0,half).join(' · '),tx,cy+74,mw,10,'#e0d0b8','left',700);fit(rt.slice(half).join(' · '),tx,cy+89,mw,10,'#e0d0b8','left',700)
-   fit(k==='s'?'공격력·발사 속도':k==='a'?'피해 배율·특수 효과':'성벽 최대 HP',tx,cy+ch-16,mw,10.5,GCOL[k],'left',800,OL,2)
-   ;[[1,p1,100],[10,p10,900]].forEach(([n,r,g])=>{let ok=p.tk[k]>=n||p.gems>=g;shopBtn(r,n+'회 뽑기',p.tk[k]>=n?'뽑기권 '+n+'장':'다이아 '+g,ok,n===10?['#e8dcff','#a890f0']:undefined)})
+   const TH=GTHEME[k];
+   // 카드: 테마 배경 + 어두운 외곽 + 베벨 테두리
+   box(cx,cy,cw,ch,11,grad(cy,cy+ch,TH.bg[0],TH.bg[1]),'#140b05',2.4);box(cx+2.5,cy+2.5,cw-5,ch-5,9,null,TH.bd,1.8);box(cx+5,cy+5,cw-10,ch-10,7,null,TH.hi+'30',1);line([cx+14,cy+4.5,cx+cw-14,cy+4.5],TH.hi+'66',1)
+   // 좌측 정사각 배너
+   let s0=Math.min(ch-20,Math.max(104,Math.min(132,cw*.27))),ix=cx+11,iy=cy+(ch-s0)/2,bn=gachaImg('banners',k);
+   c.save();box(ix,iy,s0,s0,6,'#0a0603');c.beginPath();c.roundRect?c.roundRect(ix,iy,s0,s0,6):c.rect(ix,iy,s0,s0);c.clip();
+   if(bn){let z=GACHA_UI_CONFIG.bannerZoom,iw=bn.naturalWidth,ih=bn.naturalHeight,sc=Math.max(s0/iw,s0/ih)*z;c.drawImage(bn,ix+s0/2-iw*sc/2,iy+s0/2-ih*sc/2,iw*sc,ih*sc)}
+   else{let gl=c.createRadialGradient(ix+s0/2,iy+s0/2,2,ix+s0/2,iy+s0/2,s0*.6);gl.addColorStop(0,GCOL[k]+'aa');gl.addColorStop(1,GCOL[k]+'00');box(ix,iy,s0,s0,6,gl);for(let j=0;j<6;j++)star(ix+s0*(.15+.7*((j*37)%10)/10),iy+s0*(.15+.7*((j*53)%10)/10),2+1.5*Math.sin(clock*3+j),'#fff6c8');itemIcon(k,p.eq[k],ix+s0/2,iy+s0/2+2,s0*.32)}
+   c.restore();box(ix,iy,s0,s0,6,null,'#120a04',2.6);box(ix+2.2,iy+2.2,s0-4.4,s0-4.4,5,null,TH.hi+'77',1)
+   // 중앙 정보
+   let tx=ix+s0+12,mw=p1[0]-tx-8;
+   fit(CATN[k]+' 뽑기',tx,cy+ch*.18+4,mw,18,'#ffe7b0','left',900,'#140b05',3);
+   tkIcon(k,tx+10,cy+ch*.38+2,19);fit('뽑기권 '+(p.admin?'∞':fmt(p.tk[k]))+'장',tx+24,cy+ch*.38+2.5,mw-24,13,'#fff3dc','left',800,'#140b05',2.4)
+   let rt=rateText(k).split(' · '),half=Math.ceil(rt.length/2);fit(rt.slice(0,half).join(' · '),tx,cy+ch*.57+2,mw,11,'#e6d8c0','left',700);fit(rt.slice(half).join(' · '),tx,cy+ch*.57+16,mw,11,'#e6d8c0','left',700)
+   fit(k==='s'?'공격력':k==='a'?'피해 배율·특수 효과':'성벽 최대 HP',tx,cy+ch-14,mw,11,TH.hi,'left',800,'#140b05',2)
+   // 우측 버튼 2단
+   ;[[1,p1,100],[10,p10,900]].forEach(([n,r,g])=>{let ok=p.admin||p.tk[k]>=n||p.gems>=g;gachaBtn(r,n+'회 뽑기',p.admin||p.tk[k]>=n?'뽑기권 '+n+'장':'다이아 '+g,ok,n===10)})
   }
-  fit('새총·탄환 중복은 보유 +1(3개면 합성) · 10회 뽑기는 레어 이상 1개 보장 · 벽은 유니크까지',(L+Rr)/2,NAVTOP-14,w-10,10.5,'#c8ac88','center',800)
+  {let lc=R0.cards[2].r,fy=Math.min(NAVTOP-14,lc[1]+lc[3]+18);fit('새총·탄환 중복은 보유 +1(3개면 합성) · 10회 뽑기는 레어 이상 1개 보장 · 벽은 유니크까지',(L+Rr)/2,fy,w-10,10.5,'#c8ac88','center',800)}
  }
  if(shopTab==='d'){
   for(let {k,r:[cx,cy,cw,ch],ad} of R0.cards){
@@ -2022,7 +2076,7 @@ function shopPanel(L,Rr,T){
  }
  if(shopTab==='c'){
   txt('뽑기권 구매',L+4,T+76,14,'#ffe9c0','left',900,OL,2.6);txt('다이아로 구매',Rr-4,T+76,10.5,'#c8ac88','right',800,OL,2)
-  for(let {k,r:[bx,by,bw,bh],b1,b10} of R0.buy){box(bx,by,bw,bh,12,grad(by,by+bh,mixHex('#3e2818',GCOL[k],.25),'#2e1c10'),GCOL[k],1.6);ticket(bx+bw/2,by+28,TKC[k]);fit(CATN[k]+' 뽑기권',bx+bw/2,by+56,bw-10,13.5,'#fff','center',900,OL,2.6)
+  for(let {k,r:[bx,by,bw,bh],b1,b10} of R0.buy){box(bx,by,bw,bh,12,grad(by,by+bh,mixHex('#3e2818',GCOL[k],.25),'#2e1c10'),GCOL[k],1.6);tkIcon(k,bx+bw/2,by+28,30);fit(CATN[k]+' 뽑기권',bx+bw/2,by+56,bw-10,13.5,'#fff','center',900,OL,2.6)
    shopBtn(b1,'1장',null,p.gems>=100);shopBtn(b10,'10장',null,p.gems>=900);for(let [r2,g] of [[b1,100],[b10,900]]){gem(r2[0]+r2[2]-34,r2[1]+r2[3]/2,6);txt(g,r2[0]+r2[2]-8,r2[1]+r2[3]/2+.5,10.5,p.gems>=g?'#3a2010':'#a89a8a','right',900)}}
   txt('다이아 구매',L+4,T+272,14,'#ffe9c0','left',900,OL,2.6);txt('현금 결제',Rr-4,T+272,10.5,'#c8ac88','right',800,OL,2)
   R0.packs.forEach(({r:[bx,by,bw,bh],b},i)=>{let [n,price]=PACKS[i];box(bx,by,bw,bh,12,grad(by,by+bh,'#2a4a6a','#1a2a44'),'#7ad8ff',1.6);box(bx+3,by+3,bw-6,bh*.3,9,'#ffffff12')
@@ -2059,17 +2113,23 @@ function pull(n,free=false,cat='s',title=null){
   if(n===10&&i===9&&res.every(o=>gi(o.id).r===0))r=1;
   let y=rand()*100,g=0;while(g<4&&(y-=GW[g])>=0)g++;
   let id=r*5+g,cur=p.inv[cat][id],note;
-  if(MERGE_CATS.includes(cat)){p.cnt[cat][id]=(p.cnt[cat][id]||0)+1;if(!cur){p.inv[cat][id]=1;note='NEW'}else note='보유 x'+p.cnt[cat][id]+(p.cnt[cat][id]>=3&&id<MERGE_TOP?' ▲':'')}
-  else if(!cur){p.inv[cat][id]=1;note='NEW'}
-  else if(cur<MAXLV[r]){p.inv[cat][id]=cur+1;note='Lv.'+(cur+1)}
-  else{let gg=200*(r+1);p.gold+=gg;note='+'+gg+'G'}
-  res.push({cat,id,note})
+  let info={};
+  if(MERGE_CATS.includes(cat)){p.cnt[cat][id]=(p.cnt[cat][id]||0)+1;info.cnt=p.cnt[cat][id];info.can=info.cnt>=3&&id<MERGE_TOP;if(!cur){p.inv[cat][id]=1;note='NEW'}else note='보유 x'+p.cnt[cat][id]+(info.can?' ▲':'')}
+  else if(!cur){p.inv[cat][id]=1;note='NEW';info.lv=1}
+  else if(cur<MAXLV[r]){p.inv[cat][id]=cur+1;note='Lv.'+(cur+1);info.lv=cur+1}
+  else{let gg=200*(r+1);p.gold+=gg;note='+'+gg+'G';info.gold=gg}
+  res.push({cat,id,note,isNew:note==='NEW',...info})
  }
  p.draws+=n;save();[392,523,659,1046].forEach((a,i)=>beep(a,a*1.02,.43,'sine',.09,i*.09))
  let again=free?btn('확인','close',false,'gold'):btn('확인','close')+btn('한 번 더','pull:'+n+':'+cat,!(p.tk[cat]>=n||p.gems>=price),'gold');
- if(n===1){let o=res[0],{r,g}=gi(o.id);dialog(title||'뽑기 결과','<div class="card" style="--rc:'+RC[r]+'"><canvas id="reward0" width="160" height="160"></canvas>'+chipH(r,RAR[r]+' '+(g+1)+'등급 '+CATN[o.cat])+'<h2>'+gname(o.cat,o.id)+'</h2>'+(o.note==='NEW'?'신규 획득!':'중복 · '+o.note)+'</div>'+(o.note==='NEW'?'장비 탭에서 장착할 수 있습니다.':'')+'<br>남은 '+CATN[cat]+' 뽑기권 '+p.tk[cat]+'장 · 다이아 '+fmt(p.gems),again)}
- else dialog(title||'10회 뽑기 결과','<div class="grid">'+res.map((o,i)=>'<div class="cell" style="--rc:'+RC[gi(o.id).r]+';animation-delay:'+i*.05+'s"><canvas id="reward'+i+'" width="80" height="80"></canvas><b>'+gname(o.cat,o.id)+'</b><br>'+o.note+'</div>').join('')+'</div>남은 '+CATN[cat]+' 뽑기권 '+p.tk[cat]+'장 · 다이아 '+fmt(p.gems),again)
- res.forEach((o,i)=>paintIcon('#reward'+i,o.cat,o.id))
+ // 결과 칸: 장비 화면과 같은 등급별 네모박스(프레임 이미지·테두리·배경) + 아래 줄에 이름
+ const gcell=(o,i,big)=>{let r=gi(o.id).r,rc=r===0?'#c8c0b0':RC[r],st='--rc:'+rc+';--f0:'+mixHex('#3e2818',FILL[r][0],.34)+';--f1:'+mixHex('#2e1c10',FILL[r][1],.3)+';animation-delay:'+(i*.05)+'s';
+  let badges=(o.isNew?'<span class="gnew">NEW</span>':'')+(o.cnt?'<span class="gct">x'+o.cnt+'</span>':o.lv?'<span class="gct">Lv.'+o.lv+'</span>':'')+(o.gold?'<span class="gct">+'+fmt(o.gold)+'G</span>':'')+(o.can?'<span class="gup">▲</span>':'');
+  return '<div class="gcell'+(big?' big':'')+'" style="animation-delay:'+(i*.05)+'s"><div class="gslot'+(uiOk('frame_'+FRAME_KEYS[r])?' img':'')+(r>=3?' glow':'')+'" style="'+st+'">'+frameHTML(r)+iconHTML(o.cat,o.id)+'<span class="gst">'+starTxt(o.id)+'</span>'+badges+'</div><div class="gname">'+gname(o.cat,o.id)+'</div>'+(big?'<div class="gsub">'+chipH(r,RAR[r]+' '+(gi(o.id).g+1)+'등급 '+CATN[o.cat])+(o.isNew?'<b class="gnw">신규 획득!</b>':'<span>중복 · '+o.note+'</span>')+'</div>':'')+'</div>'};
+ let foot='<div class="gfoot">남은 '+CATN[cat]+' 뽑기권 '+(p.admin?'∞':fmt(p.tk[cat]))+'장 · 다이아 '+fmtR(p.gems)+'</div>';
+ if(n===1)dialog(title||'뽑기 결과','<div class="gone">'+gcell(res[0],0,true)+'</div>'+(res[0].isNew?'<div class="gtip">장비 탭에서 장착할 수 있습니다.</div>':'')+foot,again);
+ else dialog(title||'10회 뽑기 결과','<div class="gres">'+res.map((o,i)=>gcell(o,i,false)).join('')+'</div>'+foot,again);
+ modal.querySelectorAll?.('canvas[data-ic]').forEach(el=>{let [k,id]=el.dataset.ic.split(':');paintCanvasIcon(el,k,+id)})
 }
 // ───────── 장비 창 HTML/CSS 오버레이 (새총·탄환·벽) ─────────
 // 탭 바 + 양피지 본문(장착 정보 박스 + 5열 슬롯 그리드)을 HTML로 만들어 캔버스 위에 겹칩니다.
