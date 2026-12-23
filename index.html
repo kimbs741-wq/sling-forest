@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>새총 키우기 · V9.24</title>
+<title>새총 키우기 · V9.25</title>
 <meta name="claude:search" content="세로형 모바일 새총 디펜스 게임입니다. 올리브빛 잔디와 흙길 위로 굴러오는 귀여운 돌멩이와 슬라임을, 석조 성벽 앞에 설치된 새총을 당겨 맞힙니다. 짙은 갈색 나무 UI의 상단 바와 하단 패널에서 능력치를 강화하고, 공격·제어·수호 계통도로 스킬을 키우며, 노말부터 레전더리까지 등급별 새총, 탄환, 펫, 성벽 장비를 모으며, 바형과 폴드8 화면 비율을 고를 수 있습니다. 방치형 성장 게임, 타워 디펜스와 비슷합니다.">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -205,6 +205,9 @@ function probeJobImg(path,cb){let r=jobProbe[path];if(r){if(r.state==='wait')r.c
 const DEBUG_SLINGSHOT_ANCHORS = false;
 
 const SLINGSHOT_CONFIG = {
+  // 전장 폴백 (V9.25) — 'vector': PNG 없는 2~30단계는 장비창과 같은 기존 새총 벡터 그림 (기본값)
+  //                    'tint':   PNG 없는 2~30단계도 1단계 PNG에 장착 새총 등급 틴트를 입혀 표시 (장비창도 같은 방식)
+  fallbackMode: 'vector',
   1: {
     frameSrc: './images/slingshot_frame_1.png',
     baseSrc:  './images/slingshot_base_1.png',
@@ -234,7 +237,7 @@ const SLINGSHOT_CONFIG = {
   }
 };
 // 단계 설정: 해당 단계가 없으면 가장 가까운 하위 단계(없으면 가장 낮은 단계) — 빠진 항목은 1단계 값으로 채움
-function slingCfg(tier){let ks=Object.keys(SLINGSHOT_CONFIG).map(Number).sort((a,b)=>a-b),k=ks.filter(n=>n<=tier).pop()??ks[0];return {...SLINGSHOT_CONFIG[ks[0]],...SLINGSHOT_CONFIG[k]}}
+function slingCfg(tier){let ks=Object.keys(SLINGSHOT_CONFIG).filter(k=>/^\d+$/.test(k)).map(Number).sort((a,b)=>a-b),k=ks.filter(n=>n<=tier).pop()??ks[0];return {...SLINGSHOT_CONFIG[ks[0]],...SLINGSHOT_CONFIG[k]}}
 const getSlingshotFramePath=tier=>SLINGSHOT_CONFIG[tier]?.frameSrc||IMAGE_DIR+'slingshot_frame_'+tier+'.png';
 const getSlingshotBasePath=tier=>SLINGSHOT_CONFIG[tier]?.baseSrc||IMAGE_DIR+'slingshot_base_'+tier+'.png';
 // 본체·받침대 각각 독립 폴백: tier → tier-1 → … → 1 → (없으면 null = 기존 새총 그림). 파일마다 한 번만 요청(404 반복 방지)
@@ -249,7 +252,20 @@ function slingshotSprite(kind,tier){
  }
  return null;
 }
-const slingTiers=()=>({frame:(gi(p.eq.s)?.r??0)+1,base:(gi(p.eq.w)?.r??0)+1}); // 장착 새총/성벽 등급 → 단계 (노말 = 1)
+const slingTintCv=new Map();
+// 틴트 모드 전장 이미지: filter 지원 시 같은 CSS filter, 미지원(iOS Safari 등)이면 등급색 source-atop 합성
+function slingTinted(a,t){
+ let k=a.src+'|'+t,cv=slingTintCv.get(k);if(cv)return cv;if(typeof document==='undefined')return a.img;
+ let im=a.img,w=im.naturalWidth,h=im.naturalHeight;cv=document.createElement('canvas');cv.width=w;cv.height=h;let x=cv.getContext('2d');
+ let ft=slingTintOf(t);if('filter' in x&&x.filter!==undefined){x.filter=ft;x.drawImage(im,0,0);x.filter='none'}
+ else{x.drawImage(im,0,0);x.globalCompositeOperation='source-atop';x.globalAlpha=.38;x.fillStyle=RC[Math.floor((t-1)/5)]||'#fff';x.fillRect(0,0,w,h)}
+ cv.naturalWidth=w;cv.naturalHeight=h;slingTintCv.set(k,cv);return cv
+}
+// ───────── 장착 새총 단일 조회 (V9.25) ─────────
+// 장비창·뽑기 결과창·전장이 모두 이 값을 씀: 새총 단계 = 장착 슬롯 번호(1~30), 받침대 단계 = 장착 성벽 등급(노말 = 1)
+function getEquippedSlingshot(){let id=p.eq.s|0,it=gi(id);return {tierIndex:id+1,id,r:it?.r??0,color:RC[it?.r??0]}}
+const equippedTierIndex=()=>getEquippedSlingshot().tierIndex;
+const slingTiers=()=>({frame:equippedTierIndex(),base:(gi(p.eq.w)?.r??0)+1});
 let slingFx={te:9,rx:0,ry:0,ang:0},slingTilt=0,launcherTop=false; // launcherTop: 당기는 중 패널 위에 다시 그리는 두 번째 패스(조준선은 이때 한 번만)   // 발사 반동·진동 상태, 현재 본체 기울기(rad)
 function jobSprite(jobId,tier){
  if(!jobId)return null;let key=jobId+'_'+tier,c0=jobSpriteCache[key];if(c0!==undefined)return c0==='wait'?null:c0;
@@ -366,15 +382,25 @@ const SLING_TINT=['none','hue-rotate(95deg) saturate(1.2)','hue-rotate(200deg) s
 const slingIconCache=new Map();let slingIconVer=0;
 function slingProbe(src){if(typeof Image!=='function')return {state:'fail'};let e=slingIconCache.get(src);if(!e){let im=new Image();e={state:'wait',img:im};slingIconCache.set(src,e);im.decoding='async';im.onload=()=>{e.state='ok';slingIconVer++};im.onerror=()=>{e.state='fail';slingIconVer++};im.src=src}return e}
 // 단계(1~30) → {src,img,tint} | null(=기존 Y자 벡터). 파일마다 한 번만 요청(Map 캐시)
-function getSlingshotIconSrc(tierIndex){
- const C=SLINGSHOT_ICON_CONFIG,t1=[SLINGSHOT_CONFIG?.[1]?.frameSrc||C.tier1Src,C.folderPath+'slingshot_1.png'];
- const tier1=()=>{for(const src of t1){let e=slingProbe(src);if(e.state==='ok')return {src,img:e.img};if(e.state==='wait')return null}return null};
- if(tierIndex<=1)return tier1();
- let src=C.folderPath+'slingshot_'+tierIndex+'.png',e=slingProbe(src);
- if(e.state==='ok')return {src,img:e.img};
- if(e.state==='fail'&&C.useTier1FallbackForAll){let a=tier1();if(a)return {...a,tint:SLING_TINT[Math.floor((tierIndex-1)/5)]||'none'}}
- return null
+// 단계별 전용 PNG 후보 — 장비창·전장 공통. 파일마다 한 번만 요청(Map 캐시), 앞 후보가 실패해야 다음 후보를 요청
+function slingPngCands(t){
+ const C=SLINGSHOT_ICON_CONFIG,a=[SLINGSHOT_CONFIG[t]?.frameSrc,t===1?C.tier1Src:null,IMAGE_DIR+'slingshot_frame_'+t+'.png',C.folderPath+'slingshot_'+t+'.png'];
+ return [...new Set(a.filter(Boolean))]
 }
+// → {src,img} 전용 PNG 있음 | 'wait' 확인 중 | null 없음
+function slingshotPng(t){for(const src of slingPngCands(Math.max(1,t|0))){let e=slingProbe(src);if(e.state==='ok')return {src,img:e.img};if(e.state==='wait')return 'wait'}return null}
+const slingTintMode=()=>SLINGSHOT_CONFIG.fallbackMode==='tint'||SLINGSHOT_ICON_CONFIG.useTier1FallbackForAll;
+const slingTintOf=t=>SLING_TINT[Math.floor((t-1)/5)]||'none';
+// 단계(1~30)의 최종 외형: {mode:'png',src,img,tier} | {mode:'tint',src,img,tier:1,tint} | {mode:'vector'}
+// 확인 중('wait')이면 벡터로 임시 표시 — 1단계 PNG로 대신 보여주지 않음
+function slingshotArt(t){
+ t=clamp(t|0,1,30);let own=slingshotPng(t);
+ if(own&&own!=='wait')return {mode:'png',...own,tier:t};
+ if(own===null&&t>1&&slingTintMode()){let a=slingshotPng(1);if(a&&a!=='wait')return {mode:'tint',...a,tier:1,tint:slingTintOf(t)}}
+ return {mode:'vector'}
+}
+// 단계(1~30) → {src,img,tint} | null(=기존 Y자 벡터)
+function getSlingshotIconSrc(tierIndex){let a=slingshotArt(tierIndex);return a.mode==='vector'?null:{src:a.src,img:a.img,tint:a.tint}}
 const imgOk=im=>!!im&&!im.failed&&im.complete&&im.naturalWidth>0,uiOk=k=>imgOk(UIMG[k]);
 function uiImg(k,x,y,w,h){if(!uiOk(k))return false;c.drawImage(UIMG[k],x,y,w,h);return true}
 function containImg(im,x,y,w,h){let s=Math.min(w/im.naturalWidth,h/im.naturalHeight),dw=im.naturalWidth*s,dh=im.naturalHeight*s;c.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
@@ -862,7 +888,7 @@ function daily(){if(p.day!==today()){p.day=today();p.keys={g:2,c:2,x:2,w:2};p.ad
 let audio;
 function beep(a,b,t=.12,type='sine',v=.05,delay=0){
  let vol=p.vol??(p.mute?0:.7);if(!vol||!window.AudioContext)return;
- audio??=new AudioContext();if(audio.state==='suspended')audio.resume()
+ audio??=new AudioContext();if(audio.state==='suspended')audio.resume().catch(()=>{})
  let o=audio.createOscillator(),g=audio.createGain(),s=audio.currentTime+delay;
  o.type=type;o.frequency.setValueAtTime(a,s);o.frequency.exponentialRampToValueAtTime(b,s+t);
  g.gain.setValueAtTime(Math.max(.0002,v*vol/.7),s);g.gain.exponentialRampToValueAtTime(.0001,s+t);o.connect(g).connect(audio.destination);o.start(s);o.stop(s+t)
@@ -1459,7 +1485,7 @@ function launcher(){
  // 발사 직후: 주머니가 앞으로 튕겨 나갔다가 감쇠 진동, 본체는 발사 방향으로 반동
  let te=slingFx.te,osc=te<.6?Math.exp(-te*13)*Math.cos(te*40):0,vib=te<.5?Math.exp(-te*10)*Math.sin(te*58):0;
  let x=PX+(d?d.dx:-slingFx.rx*osc*.55),y=PY+(d?d.dy:-slingFx.ry*osc*.55)-(d?0:snap*6*Math.sin(snap*32));
- let tilt=q-snap*2,tips,FT=slingTiers(),fr=slingshotSprite('frame',FT.frame),bs=fr&&slingshotSprite('base',FT.base),C=slingCfg(fr?fr.tier:FT.frame),K=C.frameWidth/84;
+ let tilt=q-snap*2,tips,FT=slingTiers(),art=slingshotArt(FT.frame),fr=art.mode==='vector'?null:{img:art.mode==='tint'?slingTinted(art,FT.frame):art.img,tier:art.tier},bs=fr&&slingshotSprite('base',FT.base),C=slingCfg(fr?fr.tier:FT.frame),K=C.frameWidth/84;
  if(fr){
   let im=fr.img,FW=C.frameWidth,FH=FW*im.naturalHeight/im.naturalWidth,P=C.handlePivot,A=C.leftAnchor,B=C.rightAnchor;
   let px0=PX-((A.x+B.x)/2-P.x)*FW,py0=PY-C.restSag+(P.y-(A.y+B.y)/2)*FH;     // 쉬는 상태에서 주머니가 (PX,PY)에 오도록 회전축 위치 결정
@@ -1472,7 +1498,7 @@ function launcher(){
   const W2=(u)=>{let lx=(u.x-P.x)*FW,ly=(u.y-P.y)*FH,cs=Math.cos(rot),sn=Math.sin(rot);return [px+lx*cs-ly*sn,py+lx*sn+ly*cs]};
   tips=[W2(A),W2(B)];
   if(DEBUG_SLINGSHOT_ANCHORS){c.save();for(const [u,v] of [...tips,[px,py],[px0,py0]])oval(u,v,3,3,'#ff1a1a','#fff',1);c.restore()}
- }else if(ready('slingshot')){
+ }else if(FT.frame===1&&ready('slingshot')){
   let im=IMG.slingshot,L=ASSET_LAYOUT.slingshot,w=L.w,h=w*im.naturalHeight/im.naturalWidth,ix=PX-w/2,iy=PY+L.bottom-h,lean=tilt*.04;
   oval(PX,PY+L.bottom-2,w*.5,8,'#2b1e1645')
   c.save();c.translate(PX,PY+L.bottom);c.rotate(0);c.scale(1-lean*.3,1+lean*.6);c.drawImage(im,-w/2,-h,w,h);c.restore()
@@ -2686,7 +2712,7 @@ canvas.onpointerdown=e=>{
   if(sx<172)return openChar(true)
   if(x>=hudPills()[0]-4&&x<378+OX)return shop(true)
   if(x>=378+OX&&x<412+OX)return mailbox()
-  if(x>=412+OX)return settings()
+  if(x>=412+OX){if(performance.now()-bgResumeAt<250)return;return settings()}
   return
  }
  if(y>=NAVTOP){let i=clamp(Math.floor((sx-4)/navW()),0,4);return navTap(i)}
@@ -2727,11 +2753,33 @@ document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;
  if(!modal.hidden){if(p.hp>0)modal.hidden=true}else if(stageSel)openStageSel(false);else if(shopping)shop(false);else if(charOpen)charOpen=false;else if(opened)opened=false
 })
-window.onblur=()=>{drag=null;save()}
 canvas.onwheel=e=>{if(!opened||charOpen||shopping||!modal.hidden)return;let [,sy]=point(e);if(sy-EX<panelTop())return;pScroll[view]=clamp((pScroll[view]||0)+e.deltaY*.6,0,panelMax());e.preventDefault?.()}
-document.onvisibilitychange=()=>{if(document.hidden&&started&&!shopping&&modal.hidden)settings()}
+// ───────── 백그라운드·복귀 (V9.25) ─────────
+// 예전에는 visibilitychange(hidden)에서 settings()를 열었음 → 제거. 설정창은 ⚙️ 버튼을 직접 눌렀을 때만 열림
+const BACKGROUND_CONFIG = {
+  openSettingsOnLeave: false,     // 창 내림/탭 전환/복귀 시 설정창 자동 오픈 금지
+  autoPauseOnLeave: false,        // 창 내림/탭 전환 시 자동 일시정지 금지
+  pauseOnFullscreenExit: false,   // 전체화면 해제 시 설정창/일시정지 자동 오픈 금지
+  saveOnLeave: true,              // 데이터 보호를 위해 조용히 자동 저장만 유지
+  maxFrameDtSec: 0.05,            // 복귀 첫 프레임 dt 상한(초) — 적 순간이동 방지
+};
+let bgResumeAt=-1e9;
+// 진행 중 입력만 취소: 새총 당김·패널 드래그·조작 휠 (오발사·고착 방지). 수동 일시정지/설정창은 건드리지 않음
+function cancelActiveInput(){drag=null;if(typeof dialSt!=='undefined'&&dialSt){dialSt=null;if(wheelEl)wheelEl.hidden=true}}
+function bgLeave(){
+ cancelActiveInput();if(BACKGROUND_CONFIG.saveOnLeave)save();
+ if(!started||shopping||!modal.hidden)return;
+ if(BACKGROUND_CONFIG.autoPauseOnLeave&&!paused)setPause(true);
+ if(BACKGROUND_CONFIG.openSettingsOnLeave)settings();
+}
+function bgReturn(){prev=performance.now();bgResumeAt=prev;cancelActiveInput()}
+document.addEventListener?.('visibilitychange',()=>{if(document.hidden)bgLeave();else bgReturn()});
+window.addEventListener?.('blur',()=>{cancelActiveInput();if(BACKGROUND_CONFIG.saveOnLeave)save()});
+window.addEventListener?.('pagehide',()=>{cancelActiveInput();if(BACKGROUND_CONFIG.saveOnLeave)save()});
+window.addEventListener?.('pageshow',()=>bgReturn());
+window.addEventListener?.('pointerdown',()=>{try{if(audio&&audio.state==='suspended')audio.resume().catch(()=>{})}catch{}},true); // 복귀 후 첫 터치에 오디오 조용히 재개
 let prev=performance.now(),dayCheck=0;
-function frame(t){let dt=clamp((t-prev)/1000,0,.07);prev=t;clock+=dt;easeField(dt);
+function frame(t){let dt=clamp((t-prev)/1000,0,BACKGROUND_CONFIG.maxFrameDtSec);prev=t;clock+=dt;easeField(dt);
  if((dayCheck+=dt)>60){dayCheck=0;daily()}
  if(fast)dt*=2;let steps=Math.max(1,Math.ceil(dt*150));for(let i=0;i<steps;i++)tick(dt/steps);
  render();requestAnimationFrame(frame)}
